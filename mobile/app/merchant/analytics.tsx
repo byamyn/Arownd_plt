@@ -84,7 +84,7 @@ export default function MerchantAnalyticsScreen() {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshing={access.isFetching || analytics.isFetching} onRefresh={() => { void Promise.all([access.refetch(), analyticsEnabled ? analytics.refetch() : Promise.resolve(undefined)]); }}>
-        <MerchantStudioHeader sectionTitle={translate("merchantAnalyticsTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantAnalyticsTitle")} />
 
         <Heading level={3}>{translate("merchantBusinessPerformance")}</Heading>
         <UiText style={[styles.sectionLabel, { color: theme.colors.muted }]}>{translate("merchantBusinessPeriod")}</UiText>
@@ -209,7 +209,7 @@ function Message({ theme, label, loading = false, actionLabel, onAction, busy = 
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={styles.message}>
-        <MerchantStudioHeader sectionTitle={translate("merchantAnalyticsTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantAnalyticsTitle")} />
         {loading ? (
           <View style={{ width: "100%", gap: designTokens.spacing.md }}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: designTokens.spacing.sm }}>
