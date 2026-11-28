@@ -149,7 +149,7 @@ export default function MerchantProductsScreen() {
       >
         <MerchantStudioHeader
           sectionTitle={translate("merchantProductsTitle")}
-          onSettingsPress={() => router.push("/merchant/account-settings")}
+         
         />
 
         <View style={styles.summaryGrid}>
@@ -390,7 +390,7 @@ function MessageScreen({
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <View style={styles.messageContainer}>
-        <MerchantStudioHeader sectionTitle={translate("merchantProductsTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantProductsTitle")} />
         {loading ? (
           <View style={{ width: "100%", gap: designTokens.spacing.lg }}>
             {[0, 1, 2].map((item) => <ProductCardSkeleton key={item} style={{ width: "100%", flex: 0 }} />)}
