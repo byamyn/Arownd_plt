@@ -15,6 +15,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { useEffect, useState } from "react";
 
 import AnimatedLogo from "@/components/animated-logo";
+import { MerchantStudioDrawerProvider } from "@/components/merchant-studio-drawer";
 import { ArowndAssistant } from "@/components/arownd-assistant";
 import { CartFlyOverlay } from "@/components/cart-fly-overlay";
 import { ThemeProvider, useAppTheme, useThemePreference } from "@/lib/design-system";
@@ -160,6 +161,7 @@ function RootLayoutContent() {
       <QueryClientProvider client={queryClient}>
         <StatusBar style={theme.mode === "dark" ? "light" : "dark"} />
         <LocaleProvider direction={language === "ar" ? "rtl" : "ltr"}>
+          <MerchantStudioDrawerProvider>
           <View style={styles.navigation}>
             <Stack
               screenOptions={{
@@ -171,6 +173,7 @@ function RootLayoutContent() {
               }}
             />
           </View>
+          </MerchantStudioDrawerProvider>
         </LocaleProvider>
       </QueryClientProvider>
 
