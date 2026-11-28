@@ -1,19 +1,21 @@
 import { View, StyleSheet } from "react-native";
 import { Icon, IconButton, Text as UiText } from "@/components/ui";
+import { useMerchantStudioDrawer } from "@/components/merchant-studio-drawer";
 import { translate } from "@/lib/i18n";
 import { designTokens, useAppTheme } from "@/lib/theme";
 
-type MerchantStudioHeaderProps = { sectionTitle: string; onSettingsPress: () => void };
+type MerchantStudioHeaderProps = { sectionTitle: string };
 
-export function MerchantStudioHeader({ sectionTitle, onSettingsPress }: MerchantStudioHeaderProps) {
+export function MerchantStudioHeader({ sectionTitle }: MerchantStudioHeaderProps) {
   const theme = useAppTheme();
+  const openDrawer = useMerchantStudioDrawer();
   return (
     <View style={styles.container}>
       <View style={styles.copy}>
         <UiText style={[styles.title, { color: theme.colors.foreground }]}>Arownd Studio</UiText>
         <UiText style={[styles.subtitle, { color: theme.colors.muted }]}>{sectionTitle}</UiText>
       </View>
-      <IconButton accessibilityLabel={translate("merchantAccountSettingsTitle")} onPress={onSettingsPress} icon={<Icon name="settings" size={19} color={theme.colors.foreground} />} variant="ghost" />
+      <IconButton accessibilityLabel={translate("merchantAccountSettingsTitle")} onPress={openDrawer} icon={<Icon name="menu" size={22} color={theme.colors.foreground} />} variant="ghost" />
     </View>
   );
 }
