@@ -6,6 +6,7 @@ import { Image as NativeImage, Modal, StyleSheet, View } from "react-native";
 
 import { designTokens, useAppTheme } from "@/lib/theme";
 import { CustomerMainHeader } from "@/components/customer-main-header";
+import { StudioBanner } from "@/components/studio-banner";
 import { PageSkeleton, CustomerScreen, ErrorState } from "@/components/customer-ui";
 import {
   BottomSheet,
@@ -289,22 +290,7 @@ export default function ProfileScreen() {
           </View>
 
           {merchantAccess.data?.status === "merchant_ready" && merchantAccess.data.store?.id ? (
-            <ListItem
-              leading={
-                <View style={{ width: 52, height: 52, borderRadius: designTokens.radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.accent }}>
-                  <Icon name="clapperboard" size={24} color="#FFFFFF" />
-                </View>
-              }
-              trailing={<Icon name="chevron-left" size={18} color={theme.colors.subtle} />}
-              onPress={() => router.push("/merchant")}
-              accessibilityLabel={translate("profileSwitchToStore")}
-              style={{ minHeight: 76 }}
-            >
-              <View style={styles.accountLinkText}>
-                <UiText weight="600">{translate("merchantMyStore")}</UiText>
-                <Caption>{translate("profileSwitchToStoreHint")}</Caption>
-              </View>
-            </ListItem>
+            <StudioBanner onPress={() => router.push("/merchant")} />
           ) : null}
 
           {teamInvitations.data && teamInvitations.data.length > 0 ? (
