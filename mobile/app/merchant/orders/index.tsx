@@ -128,7 +128,7 @@ export default function MerchantOrdersScreen() {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
       <RefreshableScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshing={access.isFetching || dashboard.isFetching} onRefresh={() => { void Promise.all([access.refetch(), dashboard.refetch()]); }}>
-        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} />
         <View style={styles.summaryGrid}>
           <MerchantMetricCard
             label={translate("merchantAnalyticsOrders")}
@@ -296,7 +296,7 @@ function LoadingScreen({ theme, label }: { theme: AppTheme; label: string }) {
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[stylesForScreen.safe, { backgroundColor: theme.colors.background }]}>
       <View accessible accessibilityLabel={label} style={stylesForScreen.center}>
-        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} />
         <View style={{ width: "100%", gap: designTokens.spacing.md }}>
           {[0, 1, 2, 3].map((item) => <OrderCardSkeleton key={item} />)}
         </View>
@@ -321,7 +321,7 @@ function MessageScreen({
   return (
     <SafeAreaView edges={["top", "left", "right"]} style={[stylesForScreen.safe, { backgroundColor: theme.colors.background }]}>
       <View style={stylesForScreen.center}>
-        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} onSettingsPress={() => router.push("/merchant/account-settings")} />
+        <MerchantStudioHeader sectionTitle={translate("merchantOrdersPageTitle")} />
         <ErrorState title={title} retryLabel={actionLabel} busy={busy} onRetry={onAction} />
       </View>
     </SafeAreaView>
