@@ -294,6 +294,11 @@ const styles = StyleSheet.create({
   },
   drawerTitle: { flex: 1, fontSize: designTokens.typography.subtitle },
   drawerSection: { gap: designTokens.spacing.xs },
+  sectionTitle: {
+    fontSize: designTokens.typography.caption,
+    letterSpacing: 0.4,
+    paddingTop: designTokens.spacing.sm
+  },
   drawerLink: {
     minHeight: 54,
     flexDirection: "row",
