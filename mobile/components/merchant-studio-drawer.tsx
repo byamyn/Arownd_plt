@@ -5,7 +5,6 @@ import {
   Animated,
   BackHandler,
   Dimensions,
-  I18nManager,
   PanResponder,
   Pressable,
   StyleSheet,
@@ -28,7 +27,8 @@ export function useMerchantStudioDrawer() {
 }
 
 export function MerchantStudioDrawerProvider({ children }: { children: ReactNode }) {
-  useLanguage();
+  const { language } = useLanguage();
+  const isRTL = language === "ar";
   const theme = useAppTheme();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const drawerOpenRef = useRef(false);
@@ -71,24 +71,24 @@ export function MerchantStudioDrawerProvider({ children }: { children: ReactNode
       const fromRightEdge = gesture.x0 >= screenWidth - EDGE_DEPTH && gesture.x0 <= screenWidth - EDGE_START;
       const fromLeftEdge = gesture.x0 >= EDGE_START && gesture.x0 <= EDGE_DEPTH;
       if (drawerOpenRef.current) {
-        const insideDrawer = I18nManager.isRTL ? gesture.x0 >= screenWidth - drawerWidth : gesture.x0 <= drawerWidth;
-        return insideDrawer && (I18nManager.isRTL ? gesture.dx > 0 : gesture.dx < 0);
+        const insideDrawer = isRTL ? gesture.x0 >= screenWidth - drawerWidth : gesture.x0 <= drawerWidth;
+        return insideDrawer && (isRTL ? gesture.dx > 0 : gesture.dx < 0);
       }
-      return I18nManager.isRTL ? fromRightEdge && gesture.dx < 0 : fromLeftEdge && gesture.dx > 0;
+      return isRTL ? fromRightEdge && gesture.dx < 0 : fromLeftEdge && gesture.dx > 0;
     },
     onPanResponderMove: (_event, gesture) => {
-      const delta = I18nManager.isRTL ? gesture.dx : -gesture.dx;
+      const delta = isRTL ? gesture.dx : -gesture.dx;
       const next = drawerOpenRef.current
         ? Math.max(0, Math.min(drawerWidth, delta))
         : Math.max(0, Math.min(drawerWidth, drawerWidth - Math.max(0, -delta)));
       drawerX.setValue(next);
     },
     onPanResponderRelease: (_event, gesture) => {
-      const delta = I18nManager.isRTL ? gesture.dx : -gesture.dx;
+      const delta = isRTL ? gesture.dx : -gesture.dx;
       if (drawerOpenRef.current) {
-        if (delta > drawerWidth * 0.24 || (I18nManager.isRTL ? gesture.vx : -gesture.vx) > 0.55) closeDrawer();
+        if (delta > drawerWidth * 0.24 || (isRTL ? gesture.vx : -gesture.vx) > 0.55) closeDrawer();
         else openDrawer();
-      } else if (-delta > drawerWidth * 0.24 || (I18nManager.isRTL ? -gesture.vx : gesture.vx) > 0.55) {
+      } else if (-delta > drawerWidth * 0.24 || (isRTL ? -gesture.vx : gesture.vx) > 0.55) {
         openDrawer();
       } else {
         closeDrawer();
@@ -138,9 +138,9 @@ export function MerchantStudioDrawerProvider({ children }: { children: ReactNode
                   width: drawerWidth,
                   backgroundColor: theme.colors.surface,
                   borderStartColor: theme.colors.divider,
-                  transform: [{ translateX: I18nManager.isRTL ? drawerX : drawerX.interpolate({ inputRange: [0, drawerWidth], outputRange: [0, -drawerWidth] }) }]
+                  transform: [{ translateX: isRTL ? drawerX : drawerX.interpolate({ inputRange: [0, drawerWidth], outputRange: [0, -drawerWidth] }) }]
                 },
-                I18nManager.isRTL ? { right: 0 } : { left: 0 }
+                isRTL ? { right: 0 } : { left: 0 }
               ]}
             >
               <SafeAreaView edges={["top", "bottom"]} style={styles.drawerSafe}>
