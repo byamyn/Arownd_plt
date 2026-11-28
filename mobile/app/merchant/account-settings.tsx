@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Redirect } from "expo-router";
-import { SafeAreaView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 import { AppHeader, Icon, IconButton, Text as UiText } from "@/components/ui";
 import { useMerchantStudioDrawer } from "@/components/merchant-studio-drawer";
