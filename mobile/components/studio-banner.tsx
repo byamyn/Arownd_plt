@@ -1,7 +1,6 @@
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { Icon, Text as UiText } from "@/components/ui";
-import { brandColors } from "@/lib/design-system/colors";
 import { designTokens, useAppTheme } from "@/lib/theme";
 import { translate, useLanguage } from "@/lib/i18n";
 
@@ -11,11 +10,11 @@ type StudioBannerProps = {
   onPress: () => void;
 };
 
-function StoreAwning() {
+function StoreAwning({ accent, surface }: { accent: string; surface: string }) {
   return (
     <View style={styles.awning} accessible={false}>
       {Array.from({ length: STRIPE_COUNT }, (_, index) => {
-        const color = index % 2 === 0 ? brandColors.primary : brandColors.white;
+        const color = index % 2 === 0 ? accent : surface;
         return (
           <View key={index} style={styles.stripe}>
             <View style={[styles.stripeTop, { backgroundColor: color }]} />
@@ -34,16 +33,28 @@ export function StudioBanner({ onPress }: StudioBannerProps) {
   const { language } = useLanguage();
 
   return (
-    <View style={[styles.card, { backgroundColor: brandColors.black, borderColor: theme.colors.divider }]}>
-      <StoreAwning />
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: theme.colors.surfaceSecondary,
+          borderColor: theme.colors.border
+        }
+      ]}
+    >
+      <StoreAwning accent={theme.colors.accent} surface={theme.colors.surface} />
       <View style={styles.body}>
         <View style={styles.header}>
-          <View style={styles.iconCircle}>
-            <Icon name="store" size={26} color={brandColors.white} />
+          <View style={[styles.iconCircle, { backgroundColor: theme.colors.accent }]}>
+            <Icon name="store" size={26} color={theme.colors.accentForeground} />
           </View>
           <View style={styles.headerText}>
-            <UiText style={styles.title}>{translate("studioBannerTitle", language)}</UiText>
-            <UiText style={styles.subtitle}>{translate("merchantMyStore", language)}</UiText>
+            <UiText style={[styles.title, { color: theme.colors.foreground }]}>
+              {translate("studioBannerTitle", language)}
+            </UiText>
+            <UiText style={[styles.subtitle, { color: theme.colors.muted }]}>
+              {translate("merchantMyStore", language)}
+            </UiText>
           </View>
         </View>
 
@@ -51,13 +62,19 @@ export function StudioBanner({ onPress }: StudioBannerProps) {
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={translate("studioBannerAction", language)}
-          style={({ pressed }) => [styles.cta, pressed && styles.ctaPressed]}
+          style={({ pressed }) => [
+            styles.cta,
+            { backgroundColor: theme.colors.accent },
+            pressed && styles.ctaPressed
+          ]}
         >
-          <UiText style={styles.ctaLabel}>{translate("studioBannerAction", language)}</UiText>
+          <UiText style={[styles.ctaLabel, { color: theme.colors.accentForeground }]}>
+            {translate("studioBannerAction", language)}
+          </UiText>
           <Icon
             name="arrow-left"
             size={18}
-            color={brandColors.white}
+            color={theme.colors.accentForeground}
           />
         </Pressable>
       </View>
@@ -109,7 +126,6 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: brandColors.primary,
     alignItems: "center",
     justifyContent: "center"
   },
@@ -118,14 +134,12 @@ const styles = StyleSheet.create({
     minWidth: 0
   },
   title: {
-    color: brandColors.white,
     fontSize: 20,
     fontWeight: "600",
     lineHeight: 28,
     textAlign: "auto"
   },
   subtitle: {
-    color: brandColors.midGray,
     fontSize: 13,
     marginTop: 2
   },
@@ -136,7 +150,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     borderRadius: 999,
-    backgroundColor: brandColors.primary,
     paddingHorizontal: designTokens.spacing.md
   },
   ctaPressed: {
@@ -144,7 +157,6 @@ const styles = StyleSheet.create({
     transform: [{ scale: 0.98 }]
   },
   ctaLabel: {
-    color: brandColors.white,
     fontSize: 16,
     fontWeight: "600"
   }
