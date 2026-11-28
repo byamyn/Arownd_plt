@@ -5,6 +5,7 @@ import { Alert, Linking, Pressable, Share, StyleSheet, View } from "react-native
 
 import { CustomerScreen, EmptyState, ErrorState, ProductTile } from "@/components/customer-ui";
 import { FavoriteButton } from "@/components/favorite-button";
+import { useMerchantStudioDrawer } from "@/components/merchant-studio-drawer";
 import { fetchProductDetails, fetchProductOffers, fetchStoreDetails, fetchStoreOffers, formatMarketPrice, getPrimaryImage } from "@/lib/catalog";
 import { BROWSING_CURRENCY_QUERY_KEY, fetchBrowsingCurrencyCode } from "@/lib/country-service";
 import { fetchMerchantAccess } from "@/lib/merchant";
@@ -83,6 +84,7 @@ export default function StoreDetailsScreen() {
   useLanguage();
   const { storeId } = useLocalSearchParams<{ storeId: string }>();
   const theme = useAppTheme();
+  const openStudioDrawer = useMerchantStudioDrawer();
   const queryClient = useQueryClient();
   const browsingCurrency = useQuery({ queryKey: BROWSING_CURRENCY_QUERY_KEY, queryFn: ({ signal }) => fetchBrowsingCurrencyCode(signal), staleTime: 60_000 });
   const merchantAccess = useQuery({ queryKey: ["merchant-access"], queryFn: ({ signal }) => fetchMerchantAccess(signal), retry: false, staleTime: 30_000 });
@@ -133,7 +135,7 @@ export default function StoreDetailsScreen() {
         title={isStoreOwner ? "Arownd Studio" : ""}
         leading={<IconButton accessibilityLabel={translate("back")} onPress={() => router.back()} icon={<Icon name="arrow-right" color={theme.colors.foreground} size={20} />} variant="ghost" />}
         trailing={<>
-          {isStoreOwner ? <IconButton accessibilityLabel={translate("merchantAccountSettingsTitle")} onPress={() => router.push("/merchant/account-settings")} icon={<Icon name="settings" color={theme.colors.foreground} size={19} />} variant="ghost" /> : null}
+          {isStoreOwner ? <IconButton accessibilityLabel={translate("merchantAccountSettingsTitle")} onPress={openStudioDrawer} icon={<Icon name="menu" color={theme.colors.foreground} size={22} />} variant="ghost" /> : null}
           <IconButton accessibilityLabel={translate("storeShare")} disabled={!details.slug} onPress={() => { if (details.slug) void Share.share({ title: details.name, message: translate("storeSharePrefix") + " " + details.name + "\nhttps://arownd.vercel.app/store/" + encodeURIComponent(details.slug) }); }} icon={<Icon name="send" color={theme.colors.foreground} size={19} />} />
           <FavoriteButton kind="stores" id={storeId} iconOnly />
         </>}
