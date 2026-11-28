@@ -1,0 +1,185 @@
+import { useQuery } from "@tanstack/react-query";
+import { router } from "expo-router";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  Animated,
+  BackHandler,
+  Dimensions,
+  I18nManager,
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  View
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { Icon, IconButton, Text as UiText } from "@/components/ui";
+import { fetchMerchantAccess } from "@/lib/merchant";
+import { translate, useLanguage } from "@/lib/i18n";
+import { designTokens, useAppTheme } from "@/lib/theme";
+
+const EDGE_START = 28;
+const EDGE_DEPTH = 76;
+
+const DrawerContext = createContext<() => void>(() => undefined);
+
+export function useMerchantStudioDrawer() {
+  return useContext(DrawerContext);
+}
+
+export function MerchantStudioDrawerProvider({ children }: { children: ReactNode }) {
+  useLanguage();
+  const theme = useAppTheme();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerOpenRef = useRef(false);
+  const drawerWidth = Math.min(Dimensions.get("window").width * 0.84, 340);
+  const drawerX = useRef(new Animated.Value(drawerWidth)).current;
+  const access = useQuery({
+    queryKey: ["merchant-access"],
+    queryFn: ({ signal }) => fetchMerchantAccess(signal),
+    enabled: drawerOpen,
+    retry: false
+  });
+
+  const openDrawer = useCallback(() => {
+    drawerOpenRef.current = true;
+    setDrawerOpen(true);
+    Animated.spring(drawerX, { toValue: 0, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.8 }).start();
+  }, [drawerX]);
+
+  const closeDrawer = useCallback(() => {
+    drawerOpenRef.current = false;
+    Animated.spring(drawerX, { toValue: drawerWidth, useNativeDriver: true, damping: 24, stiffness: 220, mass: 0.8 }).start(({ finished }) => {
+      if (finished) setDrawerOpen(false);
+    });
+  }, [drawerWidth, drawerX]);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeDrawer();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [closeDrawer, drawerOpen]);
+
+  const panResponder = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => false,
+    onMoveShouldSetPanResponderCapture: (_event, gesture) => {
+      if (Math.abs(gesture.dx) < 8 || Math.abs(gesture.dx) < Math.abs(gesture.dy) * 1.2) return false;
+      const screenWidth = Dimensions.get("window").width;
+      const fromRightEdge = gesture.x0 >= screenWidth - EDGE_DEPTH && gesture.x0 <= screenWidth - EDGE_START;
+      const fromLeftEdge = gesture.x0 >= EDGE_START && gesture.x0 <= EDGE_DEPTH;
+      if (drawerOpenRef.current) {
+        const insideDrawer = I18nManager.isRTL ? gesture.x0 >= screenWidth - drawerWidth : gesture.x0 <= drawerWidth;
+        return insideDrawer && (I18nManager.isRTL ? gesture.dx > 0 : gesture.dx < 0);
+      }
+      return I18nManager.isRTL ? fromRightEdge && gesture.dx < 0 : fromLeftEdge && gesture.dx > 0;
+    },
+    onPanResponderMove: (_event, gesture) => {
+      const delta = I18nManager.isRTL ? gesture.dx : -gesture.dx;
+      const next = drawerOpenRef.current
+        ? Math.max(0, Math.min(drawerWidth, delta))
+        : Math.max(0, Math.min(drawerWidth, drawerWidth - Math.max(0, -delta)));
+      drawerX.setValue(next);
+    },
+    onPanResponderRelease: (_event, gesture) => {
+      const delta = I18nManager.isRTL ? gesture.dx : -gesture.dx;
+      if (drawerOpenRef.current) {
+        if (delta > drawerWidth * 0.24 || (I18nManager.isRTL ? gesture.vx : -gesture.vx) > 0.55) closeDrawer();
+        else openDrawer();
+      } else if (-delta > drawerWidth * 0.24 || (I18nManager.isRTL ? -gesture.vx : gesture.vx) > 0.55) {
+        openDrawer();
+      } else {
+        closeDrawer();
+      }
+    },
+    onPanResponderTerminate: () => {
+      if (drawerOpenRef.current) openDrawer();
+      else closeDrawer();
+    },
+    onPanResponderTerminationRequest: () => false
+  }), [closeDrawer, drawerWidth, drawerX, openDrawer]);
+
+  const isOwner = access.data?.teamRole === "owner";
+  const sections = [
+    {
+      key: "store",
+      title: translate("merchantStudioSettingsStoreSection"),
+      links: [
+        { key: "switch-store", icon: "store" as const, title: translate("merchantSelectStoreTitle"), onPress: () => router.push("/merchant/select-store") },
+        ...(isOwner ? [
+          { key: "store-details", icon: "store" as const, title: translate("merchantAccountSettingsStore"), onPress: () => router.push("/merchant/settings") },
+          { key: "verification", icon: "circle-check" as const, title: translate("merchantAccountSettingsVerification"), onPress: () => router.push("/merchant/verification") }
+        ] : [])
+      ]
+    },
+    ...(isOwner ? [{
+      key: "team",
+      title: translate("merchantStudioSettingsTeamSection"),
+      links: [{ key: "team", icon: "users" as const, title: translate("merchantTeamManage"), onPress: () => router.push("/merchant/team") }]
+    }] : [])
+  ];
+
+  return (
+    <DrawerContext.Provider value={openDrawer}>
+      <View style={[styles.root, { backgroundColor: theme.colors.background }]} {...panResponder.panHandlers}>
+        {children}
+        {drawerOpen ? (
+          <View style={styles.drawerLayer} pointerEvents="box-none">
+            <Pressable accessibilityRole="button" accessibilityLabel={translate("back")} onPress={closeDrawer} style={styles.backdrop}>
+              <Animated.View style={[styles.backdropTint, { opacity: drawerX.interpolate({ inputRange: [0, drawerWidth], outputRange: [0.42, 0] }) }]} />
+            </Pressable>
+            <Animated.View
+              accessibilityViewIsModal
+              style={[
+                styles.drawer,
+                {
+                  width: drawerWidth,
+                  backgroundColor: theme.colors.surface,
+                  borderStartColor: theme.colors.divider,
+                  transform: [{ translateX: I18nManager.isRTL ? drawerX : drawerX.interpolate({ inputRange: [0, drawerWidth], outputRange: [0, -drawerWidth] }) }]
+                },
+                I18nManager.isRTL ? { right: 0 } : { left: 0 }
+              ]}
+            >
+              <SafeAreaView edges={["top", "bottom"]} style={styles.drawerSafe}>
+                <View style={[styles.drawerHeader, { borderBottomColor: theme.colors.divider }]}>
+                  <UiText weight="800" style={styles.drawerTitle}>{translate("merchantAccountSettingsTitle")}</UiText>
+                  <IconButton accessibilityLabel={translate("back")} onPress={closeDrawer} variant="ghost" icon={<Icon name="x" size={20} color={theme.colors.foreground} />} />
+                </View>
+                {access.isPending ? <UiText>{translate("merchantLoading")}</UiText> : access.isError ? <UiText>{translate("merchantLoadError")}</UiText> : sections.map((section) => (
+                  <View key={section.key} style={styles.drawerSection}>
+                    <UiText weight="700" style={[styles.sectionTitle, { color: theme.colors.muted }]}>{section.title}</UiText>
+                    {section.links.map((item) => (
+                      <Pressable key={item.key} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => { closeDrawer(); item.onPress(); }} style={({ pressed }) => [styles.drawerLink, { borderBottomColor: theme.colors.divider, opacity: pressed ? 0.7 : 1 }]}>
+                        <Icon name={item.icon} size={19} color={theme.colors.accentOnSurface} />
+                        <UiText weight="600" style={styles.drawerLinkText}>{item.title}</UiText>
+                        <Icon name="chevron-left" size={17} color={theme.colors.subtle} />
+                      </Pressable>
+                    ))}
+                  </View>
+                ))}
+              </SafeAreaView>
+            </Animated.View>
+          </View>
+        ) : null}
+      </View>
+    </DrawerContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  drawerLayer: { ...StyleSheet.absoluteFill, zIndex: 100, elevation: 100 },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: "transparent" },
+  backdropTint: { ...StyleSheet.absoluteFill, backgroundColor: "#000000" },
+  drawer: { position: "absolute", top: 0, bottom: 0, borderStartWidth: StyleSheet.hairlineWidth, paddingHorizontal: designTokens.spacing.lg, elevation: 18, shadowColor: "#000000", shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: -6, height: 0 } },
+  drawerSafe: { flex: 1, gap: designTokens.spacing.lg },
+  drawerHeader: { minHeight: designTokens.dimensions.controlHeight.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between", borderBottomWidth: StyleSheet.hairlineWidth },
+  drawerTitle: { flex: 1, fontSize: designTokens.typography.subtitle },
+  drawerSection: { gap: designTokens.spacing.xs },
+  sectionTitle: { fontSize: designTokens.typography.caption, letterSpacing: 0.4, paddingTop: designTokens.spacing.sm },
+  drawerLink: { minHeight: 54, flexDirection: "row", alignItems: "center", gap: designTokens.spacing.md, borderBottomWidth: StyleSheet.hairlineWidth },
+  drawerLinkText: { flex: 1, fontSize: designTokens.typography.body }
+});
