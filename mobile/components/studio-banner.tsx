@@ -55,7 +55,7 @@ export function StudioBanner({ onPress }: StudioBannerProps) {
         >
           <UiText style={styles.ctaLabel}>{translate("studioBannerAction", language)}</UiText>
           <Icon
-            name={language === "ar" ? "arrow-left" : "arrow-right"}
+            name="arrow-left"
             size={18}
             color={brandColors.white}
           />
