@@ -34,7 +34,6 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/android/notification-icon.png",
           "color": "#D97757"
         }
       ],
@@ -56,13 +55,7 @@
     "android": {
       "package": "com.arownd.app",
       "versionCode": 1,
-      "softwareKeyboardLayoutMode": "resize",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/android/adaptive-foreground.png",
-        "backgroundImage": "./assets/android/adaptive-background.png",
-        "monochromeImage": "./assets/android/adaptive-monochrome.png",
-        "backgroundColor": "#141413"
-      }
+      "softwareKeyboardLayoutMode": "resize"
     },
     "extra": {
       "eas": {
