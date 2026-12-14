@@ -1,7 +1,11 @@
 name: Arownd Native quality checks
-# Re-run quality checks after mobile dependency and lockfile alignment.
+# Validate mobile source and generated Android release hardening on every relevant PR.
 
 on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-quality.yml"
   push:
     branches:
       - main
@@ -11,6 +15,7 @@ on:
       - fix/store-pickup-address-optional
       - fix/checkout-pickup-idempotency
       - 'design/**'
+      - 'security/**'
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-quality.yml"
@@ -34,7 +39,7 @@ jobs:
         working-directory: mobile
     steps:
       - name: Checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        uses: actions/checkout@11bd71946ae3b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -51,6 +56,19 @@ jobs:
         id: security_audit
         run: npm run audit
         continue-on-error: true
+
+      - name: Generate Android native project and verify release hardening
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx expo prebuild --platform android --no-install
+          test -f android/gradle.properties
+          grep -Eq '^android.enableMinifyInReleaseBuilds=true$' android/gradle.properties
+          grep -Eq '^android.enableShrinkResourcesInReleaseBuilds=true$' android/gradle.properties
+          grep -Eq 'minifyEnabled.*enableMinifyInReleaseBuilds' android/app/build.gradle
+          grep -Eq 'shrinkResources.*enableShrinkResources' android/app/build.gradle
+          echo "Android release R8 and resource shrinking configuration verified."
 
       # Run each quality check independently so one failure does not hide the others.
       - name: TypeScript
