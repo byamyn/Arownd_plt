@@ -98,5 +98,33 @@ jobs:
           if [ "$EAS_ENVIRONMENT" = "preview" ] && [ "$preview_configured" != true ]; then exit 1; fi
           if [ "$EAS_ENVIRONMENT" = "production" ] && [ "$production_configured" != true ]; then exit 1; fi
 
-      - name: Build Android application with EAS
-        run: npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive --verbose-logs --build-logger-level trace
+      - name: Build Android application with EAS and collect diagnostics
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p eas-diagnostics
+          set +e
+          npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive --verbose-logs --build-logger-level trace 2>&1 | tee eas-diagnostics/eas-build.log
+          build_status=${PIPESTATUS[0]}
+          set -e
+
+          build_id="$(grep -Eo 'builds/[0-9a-f-]{36}' eas-diagnostics/eas-build.log | tail -n 1 | cut -d/ -f2 || true)"
+          if [ -n "$build_id" ]; then
+            printf '%s\n' "$build_id" > eas-diagnostics/build-id.txt
+            echo "Collecting EAS build artifacts and logs for build $build_id..."
+            npx eas-cli@latest build:download --build-id "$build_id" --all-artifacts --non-interactive || echo "EAS artifact download did not complete; preserving CLI log."
+            find . -maxdepth 1 -type f \( -name '*.tar.gz' -o -name '*.zip' -o -name '*.apk' -o -name '*.aab' \) -exec mv -t eas-diagnostics/ {} + 2>/dev/null || true
+          else
+            echo "Could not extract an EAS build ID from CLI output." > eas-diagnostics/build-id-unavailable.txt
+          fi
+
+          exit "$build_status"
+
+      - name: Upload EAS build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eas-android-diagnostics-${{ github.run_id }}
+          path: mobile/eas-diagnostics/
+          if-no-files-found: warn
+          retention-days: 7
