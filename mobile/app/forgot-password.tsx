@@ -38,12 +38,9 @@ export default function ForgotPasswordScreen() {
       await requestPasswordRecovery(values);
       setSent(true);
     } catch (error) {
-      if (error instanceof Error && error.message === "SUPABASE_CONFIG_MISSING") {
-        setServerError(translate("configError"));
-      } else {
-        // Generic feedback prevents account enumeration.
-        setSent(true);
-      }
+      // Keep the response generic to prevent account enumeration, but do not
+      // report success when the recovery request itself failed.
+      setServerError(translate("configError"));
     }
   });
 
