@@ -99,4 +99,4 @@ jobs:
           if [ "$EAS_ENVIRONMENT" = "production" ] && [ "$production_configured" != true ]; then exit 1; fi
 
       - name: Build Android application with EAS
-        run: npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive
+        run: npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive --verbose-logs --build-logger-level trace
