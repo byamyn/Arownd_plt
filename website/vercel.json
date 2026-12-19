@@ -4,6 +4,10 @@
   },
   "rewrites": [
     {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
       "source": "/@:username",
       "destination": "/profile.html?username=:username"
     },
