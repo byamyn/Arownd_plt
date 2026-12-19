@@ -52,8 +52,10 @@ export async function signIn(input: LoginInput): Promise<void> {
 
   if (error) throw error;
   if (data.session) await saveAccountSession(data.session).catch(() => undefined);
+  // Login is complete once Supabase authenticates the user. A profile-country
+  // sync is supplementary and must not make a valid login look unsuccessful.
   if (data.user) {
-    await syncSelectedCountryCodeFromProfile(data.user.id);
+    await syncSelectedCountryCodeFromProfile(data.user.id).catch(() => undefined);
   }
 }
 
