@@ -2,6 +2,10 @@ name: Extract Android icon assets
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/extract-android-icons.yml
 
 permissions:
   contents: write
