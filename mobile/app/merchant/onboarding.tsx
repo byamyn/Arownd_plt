@@ -269,6 +269,19 @@ export default function MerchantOnboardingScreen() {
                 </FormField>
               )}
             /> : null}
+            {regionOptions.data?.levels[1] && secondaryOptions.isError ? (
+              <PressableSurface
+                accessibilityRole="button"
+                accessibilityLabel={translate("merchantRetry")}
+                onPress={() => void secondaryOptions.refetch()}
+                disabled={secondaryOptions.isFetching}
+                style={stylesForScreen.retryRegion}
+              >
+                <UiText style={[stylesForScreen.error, { color: theme.mode === "light" ? theme.colors.dangerText : theme.colors.danger }]}>
+                  {translate("merchantWilayasError")} {translate("merchantRetry")}
+                </UiText>
+              </PressableSurface>
+            ) : null}
 
             <Controller
               control={control}
@@ -480,6 +493,7 @@ const stylesForScreen = StyleSheet.create({
   subtitle: { fontSize: designTokens.typography.body - 1, lineHeight: 21, textAlign: "auto" },
   message: { fontSize: designTokens.typography.body, lineHeight: 22, textAlign: "center", fontWeight: designTokens.fontWeights.bold },
   field: { gap: designTokens.spacing.sm },
+  retryRegion: { paddingVertical: designTokens.spacing.xs },
   fieldLabel: { fontSize: designTokens.typography.caption + 1, fontWeight: designTokens.fontWeights.extrabold, textAlign: "auto" },
   hint: { fontSize: designTokens.typography.caption, lineHeight: 17, textAlign: "auto" },
   error: { fontSize: designTokens.typography.caption, lineHeight: 17, textAlign: "auto", fontWeight: designTokens.fontWeights.bold },
