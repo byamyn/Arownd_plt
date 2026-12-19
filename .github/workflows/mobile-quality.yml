@@ -23,7 +23,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: arownd-mobile-quality-${{ github.ref }}
@@ -51,13 +51,6 @@ jobs:
       - name: Install locked Expo mobile dependencies
         id: install
         run: npm ci --legacy-peer-deps --no-audit --no-fund
-
-      # Refresh patch-level transitive Expo SDK dependencies against the current registry metadata.
-      - name: Refresh Expo CLI and Metro lockfile resolutions
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release-readiness/dec-2026' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          npm update @expo/cli @expo/metro-config --package-lock-only --legacy-peer-deps --no-audit --no-fund
-          npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Audit dependencies for high and critical vulnerabilities
         id: security_audit
@@ -100,24 +93,3 @@ jobs:
         run: |
           echo "::error::Dependency audit found high or critical vulnerabilities. Review the audit output above."
           exit 1
-
-      - name: Commit refreshed Expo lockfile to readiness branch
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'release-readiness/dec-2026' && github.event.pull_request.head.repo.full_name == github.repository && success()
-        working-directory: .
-        env:
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          set -euo pipefail
-          cp mobile/package-lock.json /tmp/arownd-package-lock.json
-          git fetch origin "$PR_HEAD_REF"
-          git checkout -B "$PR_HEAD_REF" "origin/$PR_HEAD_REF"
-          cp /tmp/arownd-package-lock.json mobile/package-lock.json
-          git add mobile/package-lock.json
-          if git diff --cached --quiet; then
-            echo "Expo lockfile is already current."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "fix: refresh Expo CLI and Metro patch resolutions"
-            git push origin "HEAD:$PR_HEAD_REF"
-          fi
