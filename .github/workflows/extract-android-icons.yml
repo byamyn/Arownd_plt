@@ -1,0 +1,52 @@
+name: Extract Android icon assets
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-android-icons
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout uploaded assets branch
+        uses: actions/checkout@v4
+        with:
+          ref: arownd-empty
+          fetch-depth: 0
+
+      - name: Validate and extract archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="avocado_android_icons.zip"
+          test -f "$archive"
+          python3 - <<'PY'
+          import zipfile
+          archive = "avocado_android_icons.zip"
+          with zipfile.ZipFile(archive) as z:
+              for item in z.infolist():
+                  name = item.filename.replace("\\\\", "/")
+                  if name.startswith("/") or any(part == ".." for part in name.split("/")):
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+              z.extractall("android-icons")
+          PY
+
+      - name: Commit extracted files to arownd-empty
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android-icons
+          if git diff --cached --quiet; then
+            echo "No extracted-file changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract Android icon assets"
+          git push origin HEAD:arownd-empty
