@@ -83,7 +83,9 @@ export async function signUpPersonal(input: PersonalSignupInput): Promise<boolea
     }
   });
 
-  if (data.session) await saveAccountSession(data.session);
+  // Supabase has already created the account. Local convenience storage must not
+  // turn a successful server-side signup into a misleading signup failure.
+  if (data.session) await saveAccountSession(data.session).catch(() => undefined);
   if (data.user) await AsyncStorage.setItem(AI_TOUR_PENDING_PREFIX + data.user.id, "1").catch(() => undefined);
   await clearPendingInviteCode().catch(() => undefined);
   return data.session !== null;
@@ -116,8 +118,8 @@ export async function signUpBusiness(input: BusinessSignupInput): Promise<boolea
     }
   });
 
-  if (data.session) await saveAccountSession(data.session);
-  if (data.user) await AsyncStorage.setItem(AI_TOUR_PENDING_PREFIX + data.user.id, "1");
+  if (data.session) await saveAccountSession(data.session).catch(() => undefined);
+  if (data.user) await AsyncStorage.setItem(AI_TOUR_PENDING_PREFIX + data.user.id, "1").catch(() => undefined);
   await clearPendingInviteCode().catch(() => undefined);
   return data.session !== null;
 }
