@@ -68,19 +68,30 @@ jobs:
           test -f eas.json || { echo "::error::mobile/eas.json was not found"; exit 1; }
           test -f app.json || { echo "::error::mobile/app.json was not found"; exit 1; }
 
-      - name: Verify Firebase Android file variable is configured in EAS
+      - name: Verify Firebase Android file variables in EAS
         shell: bash
         run: |
           set -euo pipefail
-          if {
-            npx eas-cli@latest env:list --environment "$EAS_ENVIRONMENT" --scope project --format long
-            npx eas-cli@latest env:list --environment "$EAS_ENVIRONMENT" --scope account --format long
-          } 2>/dev/null | grep -q 'GOOGLE_SERVICES_JSON'; then
-            echo "GOOGLE_SERVICES_JSON is configured in the selected EAS environment."
-          else
-            echo "::error::GOOGLE_SERVICES_JSON is missing from the EAS $EAS_ENVIRONMENT environment. Add it as a file variable containing the Firebase google-services.json; do not commit the file."
-            exit 1
-          fi
+          preview_configured=false
+          production_configured=false
+          for environment in preview production; do
+            if {
+              npx eas-cli@latest env:list --environment "$environment" --scope project --format long
+              npx eas-cli@latest env:list --environment "$environment" --scope account --format long
+            } 2>/dev/null | grep -q 'GOOGLE_SERVICES_JSON'; then
+              echo "GOOGLE_SERVICES_JSON is configured for EAS $environment."
+              if [ "$environment" = "preview" ]; then preview_configured=true; fi
+              if [ "$environment" = "production" ]; then production_configured=true; fi
+            else
+              if [ "$environment" = "$EAS_ENVIRONMENT" ]; then
+                echo "::error::GOOGLE_SERVICES_JSON is missing from the EAS $environment environment. Add it as a File variable containing Firebase google-services.json; do not commit the file."
+              else
+                echo "::warning::GOOGLE_SERVICES_JSON is missing from the EAS $environment environment. This must be added before a $environment build."
+              fi
+            fi
+          done
+          if [ "$EAS_ENVIRONMENT" = "preview" ] && [ "$preview_configured" != true ]; then exit 1; fi
+          if [ "$EAS_ENVIRONMENT" = "production" ] && [ "$production_configured" != true ]; then exit 1; fi
 
       - name: Install mobile dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund
