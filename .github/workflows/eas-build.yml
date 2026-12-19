@@ -68,6 +68,9 @@ jobs:
           test -f eas.json || { echo "::error::mobile/eas.json was not found"; exit 1; }
           test -f app.json || { echo "::error::mobile/app.json was not found"; exit 1; }
 
+      - name: Install mobile dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
       - name: Verify Firebase Android file variables in EAS
         shell: bash
         run: |
@@ -94,9 +97,6 @@ jobs:
           done
           if [ "$EAS_ENVIRONMENT" = "preview" ] && [ "$preview_configured" != true ]; then exit 1; fi
           if [ "$EAS_ENVIRONMENT" = "production" ] && [ "$production_configured" != true ]; then exit 1; fi
-
-      - name: Install mobile dependencies
-        run: npm ci --legacy-peer-deps --no-audit --no-fund
 
       - name: Build Android application with EAS
         run: npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive
