@@ -7,6 +7,12 @@ on:
     paths:
       - "mobile/**"
       - ".github/workflows/eas-build.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "mobile/**"
+      - ".github/workflows/eas-build.yml"
   workflow_dispatch:
     inputs:
       profile:
@@ -28,6 +34,7 @@ concurrency:
 jobs:
   build-android:
     name: Build Android with EAS
+    if: github.event_name != 'pull_request' || (github.event.pull_request.head.ref == 'release-readiness/dec-2026' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
@@ -38,6 +45,7 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EAS_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || 'preview' }}
+      EAS_ENVIRONMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || 'preview' }}
 
     steps:
       - name: Checkout repository
@@ -62,6 +70,33 @@ jobs:
 
       - name: Install mobile dependencies
         run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Verify Firebase Android file variables in EAS
+        shell: bash
+        run: |
+          set -euo pipefail
+          preview_configured=false
+          production_configured=false
+          for environment in preview production; do
+            echo "Checking EAS project-scope variables for $environment..."
+            if ! variable_list="$(npx eas-cli@latest env:list --environment "$environment" --scope project --format long)"; then
+              echo "::error::Could not read EAS project environment variables for $environment. Check EXPO_TOKEN access to the configured EAS project."
+              exit 1
+            fi
+            if printf '%s\n' "$variable_list" | grep -q 'GOOGLE_SERVICES_JSON'; then
+              echo "GOOGLE_SERVICES_JSON is configured for EAS $environment."
+              if [ "$environment" = "preview" ]; then preview_configured=true; fi
+              if [ "$environment" = "production" ]; then production_configured=true; fi
+            else
+              if [ "$environment" = "$EAS_ENVIRONMENT" ]; then
+                echo "::error::GOOGLE_SERVICES_JSON is missing from the EAS $environment project environment. Add it as a File variable containing Firebase google-services.json; do not commit the file."
+              else
+                echo "::warning::GOOGLE_SERVICES_JSON is missing from the EAS $environment project environment. This must be added before a $environment build."
+              fi
+            fi
+          done
+          if [ "$EAS_ENVIRONMENT" = "preview" ] && [ "$preview_configured" != true ]; then exit 1; fi
+          if [ "$EAS_ENVIRONMENT" = "production" ] && [ "$production_configured" != true ]; then exit 1; fi
 
       - name: Build Android application with EAS
         run: npx eas-cli@latest build --platform android --profile "$EAS_PROFILE" --non-interactive
