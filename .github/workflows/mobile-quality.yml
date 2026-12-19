@@ -82,26 +82,11 @@ jobs:
           set -euxo pipefail
           npx expo prebuild --platform android --no-install
           test -f android/gradle.properties
-          grep -Eq '^android.enableMinifyInReleaseBuilds=true
-      # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
-      - name: Fail workflow when security audit found vulnerabilities
-        if: always() && steps.security_audit.outcome == 'failure'
-        run: |
-          echo "::error::Dependency audit found high or critical vulnerabilities. Review the audit output above."
-          exit 1
- android/gradle.properties
-          grep -Eq '^android.enableShrinkResourcesInReleaseBuilds=true
-      # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
-      - name: Fail workflow when security audit found vulnerabilities
-        if: always() && steps.security_audit.outcome == 'failure'
-        run: |
-          echo "::error::Dependency audit found high or critical vulnerabilities. Review the audit output above."
-          exit 1
- android/gradle.properties
+          grep -Eq '^android\.enableMinifyInReleaseBuilds=true$' android/gradle.properties
+          grep -Eq '^android\.enableShrinkResourcesInReleaseBuilds=true$' android/gradle.properties
           grep -Eq 'minifyEnabled.*enableMinifyInReleaseBuilds' android/app/build.gradle
           grep -Eq 'shrinkResources.*enableShrinkResources' android/app/build.gradle
           echo "Android release R8 and resource shrinking configuration verified."
-
       # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
       - name: Fail workflow when security audit found vulnerabilities
         if: always() && steps.security_audit.outcome == 'failure'
