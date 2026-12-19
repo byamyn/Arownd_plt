@@ -59,6 +59,22 @@ function copyDirectoryContents(source, target) {
     if (entry.isDirectory()) {
       copyDirectoryContents(from, to);
     } else {
+      // Android treats PNG and WebP files with the same resource basename as
+      // duplicate resources. Expo's adaptive-icon plugin may generate WebP
+      // launchers; our source set intentionally supplies PNG assets. Remove
+      // only the conflicting alternate encoding before copying the canonical
+      // asset, while leaving unrelated resources untouched.
+      const extension = path.extname(entry.name).toLowerCase();
+      if (extension === ".png" || extension === ".webp") {
+        const alternateExtension = extension === ".png" ? ".webp" : ".png";
+        const alternate = path.join(
+          target,
+          `${path.basename(entry.name, extension)}${alternateExtension}`
+        );
+        if (fs.existsSync(alternate)) {
+          fs.rmSync(alternate, { force: true });
+        }
+      }
       fs.copyFileSync(from, to);
     }
   }
