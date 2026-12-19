@@ -1,0 +1,59 @@
+name: Refresh Expo SDK lockfile patches
+
+on:
+  push:
+    branches:
+      - release-readiness/dec-2026
+    paths:
+      - ".github/workflows/refresh-expo-lockfile.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout release-readiness branch
+        uses: actions/checkout@v4
+        with:
+          ref: release-readiness/dec-2026
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Refresh only Expo CLI and Metro lockfile resolutions
+        run: npm update @expo/cli @expo/metro-config --package-lock-only --legacy-peer-deps --no-audit --no-fund
+
+      - name: Install exact lockfile and verify Expo compatibility
+        run: |
+          npm ci --legacy-peer-deps --no-audit --no-fund
+          npm run doctor
+
+      - name: Run mobile static and unit checks
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Commit refreshed lockfile
+        working-directory: .
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/package-lock.json
+          if git diff --cached --quiet; then
+            echo "Lockfile already up to date."
+          else
+            git commit -m "fix: refresh Expo SDK transitive dependency patches"
+            git push origin HEAD:release-readiness/dec-2026
+          fi
