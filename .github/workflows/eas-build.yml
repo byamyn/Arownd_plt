@@ -21,7 +21,8 @@ on:
         type: choice
         options:
           - preview
-          - production
+          - production-apk
+          - production-aab
         default: preview
 
 permissions:
@@ -34,7 +35,7 @@ concurrency:
 jobs:
   build-android:
     name: Build Android with EAS
-    if: github.event_name != 'pull_request' || (github.event.pull_request.head.ref == 'release-readiness/dec-2026' && github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.event_name != 'pull_request' || (contains(fromJSON('["release-readiness/dec-2026","release/android-multi-store-builds"]'), github.event.pull_request.head.ref) && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 120
     defaults:
@@ -45,7 +46,7 @@ jobs:
       EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
       EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       EAS_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || 'preview' }}
-      EAS_ENVIRONMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.profile || 'preview' }}
+      EAS_ENVIRONMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.profile != 'preview' && 'production' || 'preview' }}
 
     steps:
       - name: Checkout repository
