@@ -75,18 +75,20 @@ jobs:
           preview_configured=false
           production_configured=false
           for environment in preview production; do
-            if {
-              npx eas-cli@latest env:list --environment "$environment" --scope project --format long
-              npx eas-cli@latest env:list --environment "$environment" --scope account --format long
-            } 2>/dev/null | grep -q 'GOOGLE_SERVICES_JSON'; then
+            echo "Checking EAS project-scope variables for $environment..."
+            if ! variable_list="$(npx eas-cli@latest env:list --environment "$environment" --scope project --format long)"; then
+              echo "::error::Could not read EAS project environment variables for $environment. Check EXPO_TOKEN access to the configured EAS project."
+              exit 1
+            fi
+            if printf '%s\n' "$variable_list" | grep -q 'GOOGLE_SERVICES_JSON'; then
               echo "GOOGLE_SERVICES_JSON is configured for EAS $environment."
               if [ "$environment" = "preview" ]; then preview_configured=true; fi
               if [ "$environment" = "production" ]; then production_configured=true; fi
             else
               if [ "$environment" = "$EAS_ENVIRONMENT" ]; then
-                echo "::error::GOOGLE_SERVICES_JSON is missing from the EAS $environment environment. Add it as a File variable containing Firebase google-services.json; do not commit the file."
+                echo "::error::GOOGLE_SERVICES_JSON is missing from the EAS $environment project environment. Add it as a File variable containing Firebase google-services.json; do not commit the file."
               else
-                echo "::warning::GOOGLE_SERVICES_JSON is missing from the EAS $environment environment. This must be added before a $environment build."
+                echo "::warning::GOOGLE_SERVICES_JSON is missing from the EAS $environment project environment. This must be added before a $environment build."
               fi
             fi
           done
