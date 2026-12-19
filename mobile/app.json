@@ -35,7 +35,7 @@
         "expo-notifications",
         {
           "color": "#D97757",
-          "icon": "./assets/icon.png"
+          "icon": "./assets/android/avocado/res/drawable-mdpi/ic_stat_avocado.png"
         }
       ],
       [
@@ -45,7 +45,8 @@
         }
       ],
       "./plugins/with-arm64-only",
-      "./plugins/with-android-release-hardening"
+      "./plugins/with-android-release-hardening",
+      "./plugins/with-android-notification-icon"
     ],
     "experiments": {
       "typedRoutes": true
