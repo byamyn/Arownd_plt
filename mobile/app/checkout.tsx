@@ -172,7 +172,7 @@ export default function CheckoutScreen() {
   }
 
   if (cart.isPending || auth.isPending || regionOptions.isPending) return <CustomerScreen><AppHeader title={translate("checkoutTitle")} /><PageSkeleton variant="checkout" rows={3} /></CustomerScreen>;
-  if (cart.isError || auth.isError || regionOptions.isError) return <CustomerScreen><ErrorState title={translate("catalogLoadError")} retryLabel={translate("retry")} busy={cart.isFetching || auth.isFetching} onRetry={() => { void cart.refetch(); void auth.refetch(); }} /></CustomerScreen>;
+  if (cart.isError || auth.isError || regionOptions.isError) return <CustomerScreen><ErrorState title={translate("catalogLoadError")} retryLabel={translate("retry")} busy={cart.isFetching || auth.isFetching || regionOptions.isFetching} onRetry={() => { void cart.refetch(); void auth.refetch(); void regionOptions.refetch(); }} /></CustomerScreen>;
   if (!cart.data.length) return <CustomerScreen>
     <AppHeader title={translate("checkoutTitle")} leading={<IconButton accessibilityLabel={translate("back")} onPress={() => router.back()} icon={<Icon name="arrow-right" size={22} color={theme.colors.foreground} />} variant="ghost" />} />
     <EmptyState icon="shopping-bag" title={translate("cartEmpty")} hint={translate("cartEmptyHint")} />
@@ -250,7 +250,7 @@ export default function CheckoutScreen() {
         label={translate("checkoutConfirm")}
         onPress={submit}
         loading={mutation.isPending}
-        disabled={mutation.isPending || offers.isPending || offers.isError || hasBlockingItems || regionOptions.isPending || regionOptions.isError}
+        disabled={mutation.isPending || offers.isPending || offers.isError || accountCurrency.isPending || accountCurrency.isError || hasBlockingItems || regionOptions.isPending || regionOptions.isError}
         fullWidth
       />
     }
@@ -369,6 +369,7 @@ export default function CheckoutScreen() {
       })}
       {offers.isPending ? <LoadingState label={translate("cartVerifying")} /> : null}
       {offers.isError ? <ErrorState title={translate("catalogLoadError")} retryLabel={translate("retry")} busy={offers.isFetching} onRetry={() => void offers.refetch()} /> : null}
+      {accountCurrency.isError ? <ErrorState title={translate("catalogLoadError")} retryLabel={translate("retry")} busy={accountCurrency.isFetching} onRetry={() => void accountCurrency.refetch()} /> : null}
       {hasBlockingItems ? <UiText style={styles.errorText}>{translate("checkoutFixCart")}</UiText> : null}
       <View style={styles.totalRow}>
         <UiText style={styles.totalLabel}>{translate("checkoutProductsTotal")}</UiText>
