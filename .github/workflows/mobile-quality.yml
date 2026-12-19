@@ -2,6 +2,10 @@ name: Arownd Native quality checks
 # Re-run quality checks after mobile dependency and lockfile alignment.
 
 on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/mobile-quality.yml"
   push:
     branches:
       - main
@@ -11,6 +15,7 @@ on:
       - fix/store-pickup-address-optional
       - fix/checkout-pickup-idempotency
       - 'design/**'
+      - 'security/**'
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-quality.yml"
@@ -68,6 +73,34 @@ jobs:
       - name: Expo Doctor
         if: always() && steps.install.outcome == 'success'
         run: npm run doctor
+
+      # Validate the generated Android release configuration, not only app config.
+      - name: Generate Android project and verify release hardening
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          npx expo prebuild --platform android --no-install
+          test -f android/gradle.properties
+          grep -Eq '^android.enableMinifyInReleaseBuilds=true
+      # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
+      - name: Fail workflow when security audit found vulnerabilities
+        if: always() && steps.security_audit.outcome == 'failure'
+        run: |
+          echo "::error::Dependency audit found high or critical vulnerabilities. Review the audit output above."
+          exit 1
+ android/gradle.properties
+          grep -Eq '^android.enableShrinkResourcesInReleaseBuilds=true
+      # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
+      - name: Fail workflow when security audit found vulnerabilities
+        if: always() && steps.security_audit.outcome == 'failure'
+        run: |
+          echo "::error::Dependency audit found high or critical vulnerabilities. Review the audit output above."
+          exit 1
+ android/gradle.properties
+          grep -Eq 'minifyEnabled.*enableMinifyInReleaseBuilds' android/app/build.gradle
+          grep -Eq 'shrinkResources.*enableShrinkResources' android/app/build.gradle
+          echo "Android release R8 and resource shrinking configuration verified."
 
       # Keep the workflow red when the audit reports vulnerabilities, after all checks ran.
       - name: Fail workflow when security audit found vulnerabilities
