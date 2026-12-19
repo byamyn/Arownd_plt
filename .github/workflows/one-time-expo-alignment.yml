@@ -1,0 +1,65 @@
+name: One-time Expo dependency alignment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/one-time-expo-alignment.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  align-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - name: Align Expo SDK patch versions and regenerate lockfile
+        run: |
+          npm pkg set 'dependencies.expo=~58.1.4' \
+            'dependencies.expo-notifications=~58.1.12' \
+            'dependencies.expo-router=~58.1.1' \
+            'dependencies.expo-updates=~58.0.24'
+          npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+      - name: Install exact locked dependencies
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+      - name: Security audit
+        run: npm run audit
+      - name: TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Vitest
+        run: npm test
+      - name: Expo Doctor
+        run: npm run doctor
+      - name: Build Android with EAS
+        run: |
+          test -n "$EXPO_TOKEN"
+          test -n "$EXPO_PUBLIC_SUPABASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY"
+          npx eas-cli@latest build --platform android --profile preview --non-interactive
+      - name: Commit regenerated package manifests
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/package.json mobile/package-lock.json
+          git commit -m "fix(mobile): align Expo SDK patch dependencies"
+          git push origin HEAD:main
