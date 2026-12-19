@@ -31,7 +31,7 @@ jobs:
           archive = "avocado_android_icons.zip"
           with zipfile.ZipFile(archive) as z:
               for item in z.infolist():
-                  name = item.filename.replace("\\\\", "/")
+                  name = item.filename.replace("\\", "/")
                   if name.startswith("/") or any(part == ".." for part in name.split("/")):
                       raise SystemExit(f"Unsafe archive path: {item.filename}")
               z.extractall("android-icons")
