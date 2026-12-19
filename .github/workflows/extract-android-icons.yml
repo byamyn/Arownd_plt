@@ -35,7 +35,7 @@ jobs:
           archive = "avocado_android_icons.zip"
           with zipfile.ZipFile(archive) as z:
               for item in z.infolist():
-                  name = item.filename.replace("\\", "/")
+                  name = item.filename.replace("\\\\", "/")
                   if name.startswith("/") or any(part == ".." for part in name.split("/")):
                       raise SystemExit(f"Unsafe archive path: {item.filename}")
               z.extractall("android-icons")
@@ -48,9 +48,36 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add android-icons
-          if git diff --cached --quiet; then
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Android icon assets"
+            git push origin HEAD:arownd-empty
+          else
             echo "No extracted-file changes to commit."
+          fi
+
+      - name: Checkout main for app integration
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main-worktree
+          fetch-depth: 0
+
+      - name: Sync notification resources into the Expo app
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_dir="$GITHUB_WORKSPACE/android-icons/res"
+          target_dir="$GITHUB_WORKSPACE/main-worktree/mobile/assets/android/avocado/res"
+          test -d "$source_dir"
+          mkdir -p "$target_dir"
+          cp -R "$source_dir"/. "$target_dir"/
+          cd "$GITHUB_WORKSPACE/main-worktree"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/assets/android/avocado/res
+          if git diff --cached --quiet; then
+            echo "Android notification resources are already synchronized."
             exit 0
           fi
-          git commit -m "Extract Android icon assets"
-          git push origin HEAD:arownd-empty
+          git commit -m "Add Android notification icon resources"
+          git push origin HEAD:main
