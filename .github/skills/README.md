@@ -1,6 +1,6 @@
 # Arownd Engineering and QA Skills
 
-Arownd's project-specific skill set is organized by engineering responsibility. These files are curated instructions for agents; they are not executable tools, do not install CLIs, and do not prove that a test or audit has run.
+Arownd's project-specific skill set is organized by engineering responsibility. These files are curated instructions for agents; they are not executable tools, do not install CLIs, and do not prove that a test or audit has run. Upstream provenance, reviewed MIT licenses, pinned source commits, and compatibility decisions are documented in [UPSTREAM_SOURCES.md](./UPSTREAM_SOURCES.md).
 
 ## Project understanding
 | Folder | Responsibility |
