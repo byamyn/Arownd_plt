@@ -2,7 +2,11 @@
   "git": {
     "deploymentEnabled": false
   },
-  "rewrites": [\n    {\n      "source": "/about",\n      "destination": "/about.html"\n    },
+  "rewrites": [
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
     {
       "source": "/privacy",
       "destination": "/privacy.html"
