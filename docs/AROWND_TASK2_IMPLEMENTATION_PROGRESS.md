@@ -62,3 +62,15 @@ These capabilities must be implemented as real authenticated and authorized feat
 - Added this branch to the existing mobile quality workflow's push filters so TypeScript, ESLint, Vitest, Expo Doctor, and Android release configuration checks can run against this feature branch.
 
 **Boundary:** This is a tested-by-design contract and unit-test addition, not yet a live publishing/feed feature. No social tables or storage buckets have been created, and no post can be published from the app yet. The database schema, RLS policies, media upload policy, moderation model, and feed service must be reviewed and implemented before exposing a publish UI.
+
+
+## Live backend readiness review
+
+- Inspected the current Supabase schema, relevant RLS policies, and Storage bucket inventory using read-only queries.
+- Confirmed the existing identity / commerce coupling: `profiles.account_type` and `user_roles.role` still distinguish personal/customer from merchant, and the live store insert policy requires the merchant role.
+- Confirmed there is no dedicated social-media bucket and no general social graph/content schema in the live database table inventory.
+- Recorded the findings and required safeguards in `docs/AROWND_SOCIAL_BACKEND_READINESS.md`.
+- Ran a local Node assertion harness against the social-content contract logic: 9 assertions passed. The repository's Vitest suite, TypeScript, ESLint, Expo Doctor, and native build have not yet been run.
+- GitHub Actions returned no workflow run for the feature-branch push, so there is no CI result to report.
+
+**Next implementation gate:** finish the identity/capability migration design and the social schema/RLS/storage design. Do not expose a publish action until the backend and storage controls exist and are tested.
