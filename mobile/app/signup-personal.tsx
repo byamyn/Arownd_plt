@@ -9,7 +9,6 @@ import {
   AuthField,
   AuthLayout,
   AuthCountrySelector,
-  AuthStepIndicator,
   PasswordStrengthMeter,
   FormError,
   InlineLink,
@@ -97,7 +96,6 @@ export default function PersonalSignupScreen() {
         </View>
       ) : (
         <View style={styles.form}>
-          <AuthStepIndicator currentStep={2} />
           <AuthCountrySelector
             label={translate("signupAccountCountry")}
             value={accountCountry ? accountCountry.flag_emoji + " " + (language === "ar" ? accountCountry.name_ar : accountCountry.name_en ?? accountCountry.name_ar) : translate("countryRequired")}
