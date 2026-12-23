@@ -293,6 +293,20 @@ export default function ProfileScreen() {
             <StudioBanner onPress={() => router.push("/merchant")} />
           ) : null}
 
+          {merchantAccess.data?.status === "personal" || merchantAccess.data?.status === "merchant_setup_required" ? (
+            <ListItem
+              leading={<Icon name="store" size={20} color={theme.colors.muted} />}
+              trailing={<Icon name="chevron-left" size={18} color={theme.colors.subtle} />}
+              onPress={() => router.push("/merchant")}
+              accessibilityLabel={translate("merchantStartOnboarding")}
+            >
+              <View style={styles.accountLinkText}>
+                <UiText weight="600">{translate("merchantStartOnboarding")}</UiText>
+                <Caption>{translate("merchantCreateStoreHint")}</Caption>
+              </View>
+            </ListItem>
+          ) : null}
+
           {teamInvitations.data && teamInvitations.data.length > 0 ? (
             <ListItem
               leading={<Icon name="users" size={20} color={theme.colors.muted} />}
