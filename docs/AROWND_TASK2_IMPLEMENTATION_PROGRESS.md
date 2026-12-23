@@ -51,3 +51,14 @@ These capabilities must be implemented as real authenticated and authorized feat
 4. Add follow relationships and post interactions with privacy and abuse controls.
 5. Connect posts to existing commerce records without duplicating products, offers, stores, or checkout logic.
 6. Expand into creator/business profiles, brand directory and verification, discovery, and monetization after the foundations are secure.
+
+
+## Continued implementation — social content contract
+
+- Added `mobile/lib/social-content.ts` with typed post visibility, media draft, and commerce-reference contracts.
+- Added validation that a post contains text or media, media uses a supported image/video MIME type and a storage path, and commerce references have IDs.
+- Added a payload builder that trims draft fields, de-duplicates entity references, and deliberately omits any client-supplied author/user ID. The database must derive authorship from `auth.uid()`.
+- Added Vitest coverage for empty drafts, text-only posts, media-only posts, invalid media, MIME mismatches, invalid references, normalization, and author-ID omission.
+- Added this branch to the existing mobile quality workflow's push filters so TypeScript, ESLint, Vitest, Expo Doctor, and Android release configuration checks can run against this feature branch.
+
+**Boundary:** This is a tested-by-design contract and unit-test addition, not yet a live publishing/feed feature. No social tables or storage buckets have been created, and no post can be published from the app yet. The database schema, RLS policies, media upload policy, moderation model, and feed service must be reviewed and implemented before exposing a publish UI.
