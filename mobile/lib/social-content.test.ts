@@ -43,6 +43,13 @@ describe("validateSocialPostDraft", () => {
     })).toBe("POST_MEDIA_TYPE_UNSUPPORTED");
   });
 
+  it("rejects a media MIME type that conflicts with its declared kind", () => {
+    expect(validateSocialPostDraft({
+      ...emptyDraft,
+      media: [{ kind: "image", storagePath: "posts/user/file.mp4", mimeType: "video/mp4" }]
+    })).toBe("POST_MEDIA_MIME_MISMATCH");
+  });
+
   it("requires valid ids for commerce references", () => {
     expect(validateSocialPostDraft({
       ...emptyDraft,

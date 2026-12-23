@@ -66,13 +66,13 @@ export function validateSocialPostDraft(
 
   for (const media of draft.media) {
     if (!media.storagePath.trim()) return "POST_MEDIA_PATH_REQUIRED";
-    if (!isSupportedMedia(media)) return "POST_MEDIA_TYPE_UNSUPPORTED";
     if (media.kind === "image" && !media.mimeType.toLowerCase().startsWith("image/")) {
       return "POST_MEDIA_MIME_MISMATCH";
     }
     if (media.kind === "video" && !media.mimeType.toLowerCase().startsWith("video/")) {
       return "POST_MEDIA_MIME_MISMATCH";
     }
+    if (!isSupportedMedia(media)) return "POST_MEDIA_TYPE_UNSUPPORTED";
   }
 
   if (draft.references.some((reference) => !reference.id.trim())) {
