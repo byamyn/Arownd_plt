@@ -1,0 +1,53 @@
+# Arownd — Task 2 Implementation Progress
+
+**Branch:** `feature/global-platform-foundation`  
+**Baseline:** Task 1 audit commit `b7d633cc2df31bc03e9293021e50a160eed06f79`  
+**Current implementation commit:** `9607b845508642b642b6aab44e8d00dd54fd7154`
+
+## Product rule
+
+Arownd uses one sign-in identity per person. Social, creator, shopping, and business capabilities belong inside that signed-in experience. A store or brand page is a managed entity, not a second user login.
+
+## Completed in this slice
+
+- Removed the account-type choice from the new-user entry route. The legacy `/account-type` route now forwards to the single signup form.
+- Routed login and invitation signup entry points directly to the same signup form.
+- Kept the legacy `/signup-business` route as a compatibility redirect; it no longer creates a separate business signup.
+- Updated Arabic and English signup copy to describe one Arownd account for connection, creativity, discovery, and shopping.
+- Added a store-onboarding entry in the signed-in profile for accounts that do not yet manage a store. It opens the existing merchant onboarding path from the same login.
+- Kept existing sign-in, store creation, merchant workspace, store team membership, and commerce services intact.
+
+## Important backend finding
+
+The live Supabase project was inspected with read-only queries. Its current store-creation RPC changes `profiles.account_type` to `merchant` and grants the merchant application role when a store is created. This is still the same Supabase Auth user ID and session, but it couples the account classification to store ownership and currently affects the public-personal-profile projection.
+
+The next identity-model step must separate the person account from business/creator capabilities without weakening existing store-owner, team-member, or RLS checks. Do not change the live database directly. A reviewed migration and tests are required before that backend contract is changed.
+
+## Not implemented yet
+
+- Social posts and media publishing.
+- Follow graph, feed pagination/ranking, post reactions, comments, reposts, and saves.
+- Block, mute, report, and moderation workflows for general social content.
+- Creator profiles and business/organization pages distinct from store records.
+- Editorial brand directory pages versus verified official brand accounts.
+- Social-commerce post attachments that reference existing products, offers, and stores.
+- Creator/business analytics, sponsorship controls, subscriptions, billing, and payouts.
+
+These capabilities must be implemented as real authenticated and authorized features, not placeholder screens or mock interactions.
+
+## Verification status
+
+- GitHub confirms the implementation branch is 2 commits ahead of the Task 1 baseline and 0 commits behind it.
+- Changed paths were fetched again from the branch after commit.
+- No GitHub Actions workflow run was associated with the implementation commits.
+- TypeScript, lint, unit tests, Expo Doctor, native builds, and device flows have not been run in this environment.
+- No Supabase migration was applied, no production data was changed, and no deployment was performed.
+
+## Next engineering sequence
+
+1. Design and test the person-account / capability / managed-entity model against the live schema and current RLS contracts.
+2. Add a safe, reviewable social-content schema and moderation foundation.
+3. Implement the first real social publishing and feed slice.
+4. Add follow relationships and post interactions with privacy and abuse controls.
+5. Connect posts to existing commerce records without duplicating products, offers, stores, or checkout logic.
+6. Expand into creator/business profiles, brand directory and verification, discovery, and monetization after the foundations are secure.
