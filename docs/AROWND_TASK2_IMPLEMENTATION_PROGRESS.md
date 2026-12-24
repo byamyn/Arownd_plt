@@ -19,7 +19,7 @@ Arownd uses one sign-in identity per person. Social, creator, shopping, and busi
 
 ## Important backend finding
 
-The live Supabase project was inspected with read-only queries. Its current store-creation RPC changes `profiles.account_type` to `merchant` and grants the merchant application role when a store is created. This is still the same Supabase Auth user ID and session, but it couples the account classification to store ownership and currently affects the public-personal-profile projection.
+The live Supabase project was inspected with read-only queries. Its current store-creation RPC changes `profiles.account_type` to `merchant` and grants the merchant application role when a store is created. This is still the same Supabase Auth user ID and session, but it couples the legacy account classification to store ownership. A later read-only review confirmed that the current public-profile projection explicitly includes both personal and merchant account types when the profile is public; see `docs/AROWND_IDENTITY_STORE_COMPATIBILITY_REVIEW.md`.
 
 The next identity-model step must separate the person account from business/creator capabilities without weakening existing store-owner, team-member, or RLS checks. Do not change the live database directly. A reviewed migration and tests are required before that backend contract is changed.
 
