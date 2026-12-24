@@ -74,3 +74,16 @@ These capabilities must be implemented as real authenticated and authorized feat
 - GitHub Actions returned no workflow run for the feature-branch push, so there is no CI result to report.
 
 **Next implementation gate:** finish the identity/capability migration design and the social schema/RLS/storage design. Do not expose a publish action until the backend and storage controls exist and are tested.
+
+
+## Continued work — identity and store compatibility review
+
+- Re-inspected the live Supabase table metadata, migration history, profile/store RLS policies, store-creation RPCs, and relevant triggers using read-only queries.
+- Added `docs/AROWND_IDENTITY_STORE_COMPATIBILITY_REVIEW.md` with verified existing identity, store-owner, store-team, merchant-role, and public-profile projection behavior.
+- Confirmed that store creation retains the same Auth user and adds merchant capability; the existing store RPCs update `profiles.account_type` and add the `merchant` role.
+- Confirmed that the store INSERT policy and multiple commerce functions still depend on the merchant role. Removing that role now would break current store/catalog/order authorization.
+- Confirmed the store-owner synchronization trigger and the separate store-team membership model; these must be preserved or explicitly reconciled before introducing managed business presences.
+- Corrected the earlier public-profile statement: the current safe projection explicitly includes both `personal` and `merchant` account types when `is_public = true`. Merchant conversion alone does not remove that projection.
+- The recommended path is additive: establish managed presences and memberships first, dual-write only after tests, migrate individual authorization consumers, and retire legacy account classification only after no consumers depend on it.
+
+**Boundary:** This remains design and read-only compatibility analysis. No production schema, migration history, RLS policy, Storage bucket, Auth setting, or deployment was changed. No executable migration has been authored or applied.
