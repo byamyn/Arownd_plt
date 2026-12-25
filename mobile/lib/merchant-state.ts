@@ -24,6 +24,18 @@ export type StoreTeamMembershipSummary = {
   role: "owner" | "admin" | "staff";
 };
 
+/**
+ * Owner rows are synchronized from stores.owner_id and must not independently
+ * grant merchant capability. A merchant role plus an owned store is required
+ * for owners; explicit admin/staff membership grants access to another store.
+ */
+export function hasNonOwnerTeamMembership(
+  memberships: ReadonlyArray<{ store_id: string; role: "owner" | "admin" | "staff" }>,
+  ownedStoreIds: ReadonlySet<string>
+): boolean {
+  return memberships.some((row) => !ownedStoreIds.has(row.store_id) && row.role !== "owner");
+}
+
 export function selectActiveStoreMembership<T extends StoreTeamMembershipSummary>(
   stores: readonly T[],
   preferredStoreId: string | null,
