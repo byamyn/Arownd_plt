@@ -33,10 +33,10 @@ jobs:
         with:
           version: 3.4.0
 
-      - name: Start isolated local Supabase stack
+      - name: Start isolated local Supabase stack (exclude optional services)
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
-        run: supabase start
+        run: supabase start -x studio,mail,analytics,functions,pooler
 
       - name: Replay migration history from a clean local database
         env:
