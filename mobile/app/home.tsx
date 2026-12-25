@@ -21,7 +21,7 @@ import {
   Text as UiText,
   ProductFeedSkeleton
 } from "@/components/ui";
-import { FavoriteButton } from "@/components/favorite-button";
+import { OfferLikeButton } from "@/components/offer-social";
 import { PullToRefresh } from "@/components/ui/pull-to-refresh";
 import {
   fetchFeaturedStores,
@@ -66,7 +66,7 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
       queryFn: ({ signal }) => fetchApprovedReviews("product", item.product.id, signal),
       staleTime: 60_000
     });
-    router.push({ pathname: "/product/[productId]", params: { productId: item.product.id } });
+    router.push({ pathname: "/product/[productId]", params: { productId: item.product.id, offerId: item.id } });
   };
 
   const openStore = () => {
@@ -132,7 +132,7 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
       <View style={styles.postDetails}>
         <View style={styles.postTitleRow}>
           <UiText weight="700" numberOfLines={2} style={styles.productName}>{item.product.name}</UiText>
-          <FavoriteButton kind="products" id={item.product.id} iconOnly />
+          <OfferLikeButton offerId={item.id} compact />
         </View>
         {item.product.description ? (
           <Caption numberOfLines={2}>{item.product.description}</Caption>
