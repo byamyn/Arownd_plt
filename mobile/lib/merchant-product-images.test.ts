@@ -58,6 +58,10 @@ describe("product image storage helpers", () => {
       userId
     )).toBeNull();
     expect(getProductImageStoragePath(
+      `https://cdn.example.test/prefix/storage/v1/object/public/product-media/${userId}/products/photo.webp`,
+      userId
+    )).toBeNull();
+    expect(getProductImageStoragePath(
       "https://cdn.example.test/storage/v1/object/public/product-media/another-user/products/photo.webp",
       userId
     )).toBeNull();
