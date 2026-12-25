@@ -258,7 +258,7 @@ export default function CustomerHomeScreen() {
           {language === "ar" ? "متاجر تستحق الاكتشاف" : "Stores to discover"}
         </UiText>
         <Pressable onPress={() => router.push("/explore")} accessibilityRole="button">
-          <Caption tone="accent">
+          <Caption tone="accentMuted">
             {language === "ar" ? "استكشف الكل" : "Explore all"}
           </Caption>
         </Pressable>
