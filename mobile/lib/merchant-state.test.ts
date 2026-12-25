@@ -7,7 +7,7 @@ describe("resolveMerchantAccessStatus", () => {
   });
 
   it("keeps a single account in its default state without store capabilities", () => {
-    expect(resolveMerchantAccessStatus({ roles: [], hasOwnedStore: false })).toBe("personal");
+    expect(resolveMerchantAccessStatus({ roles: [], hasOwnedStore: false })).toBe("no_store_access");
   });
 
   it("allows a person to enter Studio through an explicit store team membership", () => {
