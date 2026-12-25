@@ -1,6 +1,6 @@
 export type MerchantAccessStatus =
   | "signed_out"
-  | "personal"
+  | "no_store_access"
   | "merchant_setup_required"
   | "merchant_ready"
   | "inconsistent";
@@ -15,7 +15,7 @@ export function resolveMerchantAccessStatus(input: MerchantAccessInput): Exclude
   const hasMerchantRole = input.roles.includes("merchant");
   if (input.hasTeamMembership || (hasMerchantRole && input.hasOwnedStore)) return "merchant_ready";
   if (hasMerchantRole && !input.hasOwnedStore) return "merchant_setup_required";
-  if (!hasMerchantRole && !input.hasOwnedStore) return "personal";
+  if (!hasMerchantRole && !input.hasOwnedStore) return "no_store_access";
   return "inconsistent";
 }
 
