@@ -1,20 +1,20 @@
 -- The merchant suborder table was added after the original Realtime publication
 -- migration. Publish both tables consumed by the buyer's live order timeline.
-do $
+do $block$
 begin
   alter publication supabase_realtime add table public.merchant_orders;
 exception
   when duplicate_object then null;
 end
-$;
+$block$;
 
-do $
+do $block$
 begin
   alter publication supabase_realtime add table public.merchant_order_tracking_events;
 exception
   when duplicate_object then null;
 end
-$;
+$block$;
 
 -- Allow Realtime to deliver tracking events only to the order participants.
 -- The existing RPC remains the write path; direct INSERT/UPDATE/DELETE stay revoked.
