@@ -1,3 +1,18 @@
+-- Create the tracking-events relation before publishing it or attaching grants/policies.
+-- The later timeline migration keeps its CREATE TABLE IF NOT EXISTS for compatibility.
+create table if not exists public.merchant_order_tracking_events (
+  id uuid primary key default gen_random_uuid(),
+  merchant_order_id uuid not null references public.merchant_orders(id) on delete cascade,
+  status text not null check (status in ('preparing','ready_for_dispatch','out_for_delivery','delivered')),
+  note text,
+  created_by uuid not null references auth.users(id),
+  created_at timestamptz not null default now()
+);
+create index if not exists merchant_order_tracking_events_order_created_idx
+  on public.merchant_order_tracking_events (merchant_order_id, created_at);
+alter table public.merchant_order_tracking_events enable row level security;
+revoke all on public.merchant_order_tracking_events from anon, authenticated;
+
 -- The merchant suborder table was added after the original Realtime publication
 -- migration. Publish both tables consumed by the buyer's live order timeline.
 do $block$
