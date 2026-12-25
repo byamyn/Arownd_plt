@@ -54,7 +54,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
   const comments = useQuery({
     queryKey: offerCommentsQueryKey(offerId),
     queryFn: ({ signal }) => fetchOfferComments(offerId, signal),
-    enabled: Boolean(offerId)
+    enabled: Boolean(offerId) && auth.isSuccess && Boolean(auth.data)
   });
   const submit = useMutation({
     mutationFn: () => createOfferComment(offerId, body),
