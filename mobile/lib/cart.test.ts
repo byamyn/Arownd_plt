@@ -26,7 +26,7 @@ vi.mock("@/lib/supabase", () => ({
   })
 }));
 
-import { addToCart, clearCart, getCart, getCartStorageKey, resetCartCache } from "@/lib/cart";
+import { addToCart, clearCart, clearCartForUser, getCart, getCartStorageKey, resetCartCache } from "@/lib/cart";
 import type { CartItem } from "@/lib/cart-state";
 
 const itemA: CartItem = {
@@ -115,5 +115,21 @@ describe("account-scoped cart", () => {
     currentUserId = "user-1";
     resetCartCache();
     expect((await getCart())[0]?.offerId).toBe("offer-a");
+  });
+
+  it("clears the ordering user's cart after the active account changes", async () => {
+    currentUserId = "user-1";
+    await addToCart(itemA);
+
+    currentUserId = "user-2";
+    resetCartCache();
+    await addToCart(itemB);
+
+    await clearCartForUser("user-1");
+    expect((await getCart()).map((item) => item.offerId)).toEqual(["offer-b"]);
+
+    currentUserId = "user-1";
+    resetCartCache();
+    expect(await getCart()).toEqual([]);
   });
 });
