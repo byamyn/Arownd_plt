@@ -172,7 +172,7 @@ begin
     select 1
     from public.store_offers so
     join public.stores s on s.id = so.store_id
-    left join public.profiles p on p.user_id = actor_id
+    left join public.profiles p on p.user_id = auth.uid()
     where so.id = _offer_id
       and (
         p.browsing_country_code = s.country_code
