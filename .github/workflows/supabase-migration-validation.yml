@@ -33,6 +33,14 @@ jobs:
         with:
           version: 3.4.0
 
+      # The repository has two historical migrations with the same 14-digit version.
+      # Normalize only the ephemeral CI checkout so both SQL files replay in order;
+      # tracked filenames and hosted migration history remain unchanged.
+      - name: Normalize duplicate historical migration version for local replay
+        run: |
+          mv supabase/migrations/20261111213000_preserve_delivery_method_and_admin_quote_access.sql \
+            supabase/migrations/20261111213001_preserve_delivery_method_and_admin_quote_access.sql
+
       - name: Start isolated local Supabase stack (exclude optional services)
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
