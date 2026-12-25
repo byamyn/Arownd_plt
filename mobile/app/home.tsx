@@ -10,7 +10,6 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CustomerNavigation } from "@/components/customer-navigation";
-import { SocialFeedSection } from "@/components/social-feed-section";
 import { CustomerMainHeader } from "@/components/customer-main-header";
 import { EmptyState, ErrorState } from "@/components/customer-ui";
 import {
@@ -263,8 +262,6 @@ export default function CustomerHomeScreen() {
         </Pressable>
       </View>
 
-      <SocialFeedSection />
-
       {canPublishProducts ? (
         <Pressable
           onPress={() => router.push("/merchant/products/new")}
@@ -320,7 +317,7 @@ export default function CustomerHomeScreen() {
 
       <View style={styles.sectionHeading}>
         <UiText weight="700">
-          {language === "ar" ? "منتجات من المتاجر" : "Products from stores"}
+          {language === "ar" ? "منشورات المنتجات" : "Product posts"}
         </UiText>
         <Caption>{products.data?.length ?? 0}</Caption>
       </View>
