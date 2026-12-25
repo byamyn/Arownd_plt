@@ -404,9 +404,65 @@ with check (
     join public.stores s on s.owner_id = p.user_id
     where p.user_id = (select auth.uid())
       and ur.role = 'merchant'::public.app_role
-      and s.name ~ (
-        '^'::text || (select auth.uid())::text || '/stores/[^/]+$'::text
-      )
+      and name ~ ('^' || (select auth.uid())::text || '/stores/[^/]+
+  )
+);
+
+drop policy if exists "Store owners update store media" on storage.objects;
+create policy "Store owners update store media"
+on storage.objects for update to authenticated
+using (
+  bucket_id = 'store-media'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1
+    from public.profiles p
+    join public.user_roles ur on ur.user_id = p.user_id
+    join public.stores s on s.owner_id = p.user_id
+    where p.user_id = (select auth.uid())
+      and ur.role = 'merchant'::public.app_role
+  )
+)
+with check (
+  bucket_id = 'store-media'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1
+    from public.profiles p
+    join public.user_roles ur on ur.user_id = p.user_id
+    join public.stores s on s.owner_id = p.user_id
+    where p.user_id = (select auth.uid())
+      and ur.role = 'merchant'::public.app_role
+  )
+);
+
+drop policy if exists "Store owners delete store media" on storage.objects;
+create policy "Store owners delete store media"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'store-media'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (
+    select 1
+    from public.profiles p
+    join public.user_roles ur on ur.user_id = p.user_id
+    join public.stores s on s.owner_id = p.user_id
+    where p.user_id = (select auth.uid())
+      and ur.role = 'merchant'::public.app_role
+  )
+);
+
+-- Backfill buyer capability without removing merchant roles or team permissions.
+insert into public.user_roles (user_id, role)
+select p.user_id, 'customer'::public.app_role
+from public.profiles p
+on conflict (user_id, role) do nothing;
+
+-- Remove the legacy classifier after replacing all known active dependencies.
+drop function if exists public.get_my_account_type();
+alter table public.profiles drop column account_type;
+drop type public.account_type;
+)
   )
 );
 
