@@ -47,7 +47,7 @@ export default function MerchantOnboardingScreen() {
   });
 
   const canStartOnboarding =
-    access.data?.status === "personal" ||
+    access.data?.status === "no_store_access" ||
     access.data?.status === "merchant_setup_required";
 
   const suggestedStoreName = useQuery({
