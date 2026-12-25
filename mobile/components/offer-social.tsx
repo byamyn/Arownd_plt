@@ -34,13 +34,13 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
     <View style={styles.likeAction}>
       <IconButton
         accessibilityLabel={label}
-        disabled={auth.isPending || state.isPending || state.isError || mutation.isPending}
+        disabled={auth.isPending || (Boolean(auth.data) && (state.isPending || state.isError)) || mutation.isPending}
         onPress={() => auth.data ? mutation.mutate() : router.push("/login")}
         size={compact ? 38 : 42}
         variant="surface"
         icon={<Icon name="thumbs-up" size={19} color={liked ? theme.colors.accent : theme.colors.foreground} fill={liked ? theme.colors.accent : "none"} />}
       />
-      <UiText tone="muted" style={styles.count}>{state.data?.like_count ?? 0}</UiText>
+      <UiText tone="muted" style={styles.count}>{auth.data ? (state.data?.like_count ?? 0) : ""}</UiText>
     </View>
   );
 }
@@ -92,7 +92,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
           loading={submit.isPending}
           onPress={() => submit.mutate()}
         />
-      </View> : <Button label={loginLabel} variant="outline" onPress={() => router.push("/login")} />}
+      </View> : <Button label={language === "ar" ? "سجّل الدخول لعرض التعليقات وإضافتها" : "Sign in to view and add comments"} variant="outline" onPress={() => router.push("/login")} />}
       {submit.isError ? (
         <UiText tone="danger" style={styles.errorText}>
           {language === "ar" ? "تعذّر إرسال التعليق. تأكد من تسجيل الدخول وحاول مجددًا." : "Could not post comment. Sign in and try again."}
