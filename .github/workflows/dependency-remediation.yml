@@ -92,8 +92,8 @@ jobs:
           set -euxo pipefail
           npx expo prebuild --platform android --no-install
           test -f android/gradle.properties
-          grep -Eq '^android\\.enableMinifyInReleaseBuilds=true$' android/gradle.properties
-          grep -Eq '^android\\.enableShrinkResourcesInReleaseBuilds=true$' android/gradle.properties
+          grep -Fqx 'android.enableMinifyInReleaseBuilds=true' android/gradle.properties
+          grep -Fqx 'android.enableShrinkResourcesInReleaseBuilds=true' android/gradle.properties
           grep -Eq 'minifyEnabled.*enableMinifyInReleaseBuilds' android/app/build.gradle
           grep -Eq 'shrinkResources.*enableShrinkResources' android/app/build.gradle
 
