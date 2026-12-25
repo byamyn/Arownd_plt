@@ -1,6 +1,13 @@
 -- Arownd database hardening: delivery privacy, shipment access, wallet integrity.
 -- Review and apply through the Supabase migration workflow after CI passes.
 
+-- Keep the legacy internal migration tracker reproducible on clean local databases.
+-- Production already contains this table; IF NOT EXISTS leaves its existing rows intact.
+create table if not exists public.schema_migrations (
+  name text primary key,
+  applied_at timestamptz not null default now()
+);
+
 -- Fail safely before changing the identity relationship.
 do $$
 begin
