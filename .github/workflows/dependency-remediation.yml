@@ -1,0 +1,112 @@
+name: Arownd dependency remediation (isolated)
+
+on:
+  push:
+    branches:
+      - chore/dependency-security-validation
+    paths:
+      - ".github/workflows/dependency-remediation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arownd-dependency-remediation
+  cancel-in-progress: false
+
+jobs:
+  remediate-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout isolated validation branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: chore/dependency-security-validation
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Align Expo SDK patch versions
+        run: |
+          npm pkg set \
+            'dependencies.expo=~58.1.5' \
+            'dependencies.expo-linking=~58.0.18' \
+            'dependencies.expo-router=~58.1.2' \
+            'dependencies.expo-splash-screen=~58.0.16' \
+            'dependencies.expo-updates=~58.0.25'
+          npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+
+      - name: Apply narrowly scoped transitive security overrides
+        run: |
+          npm pkg set \
+            'overrides.css-select.css-what=8.1.0' \
+            'overrides.css-select.domutils=4.1.0'
+          npm install --package-lock-only --legacy-peer-deps --ignore-scripts --no-audit --no-fund
+
+      - name: Install regenerated lockfile
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Verify dependency tree and selector compatibility
+        run: |
+          npm ls react-native-svg css-select css-what domutils
+          node - <<'NODE'
+          const cssSelect = require('css-select');
+          const cssWhat = require('css-what');
+          const domutils = require('domutils');
+          if (typeof cssSelect.selectAll !== 'function') throw new Error('css-select.selectAll is unavailable');
+          if (typeof cssWhat.parse !== 'function') throw new Error('css-what.parse is unavailable');
+          if (typeof domutils.getChildren !== 'function') throw new Error('domutils.getChildren is unavailable');
+          const ast = cssWhat.parse('svg > path');
+          if (!Array.isArray(ast) || ast.length === 0) throw new Error('CSS selector parsing failed');
+          console.log('css-select/css-what/domutils compatibility smoke test passed');
+          NODE
+
+      - name: Security audit (high and critical)
+        run: npm audit --audit-level=high
+
+      - name: TypeScript
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Vitest
+        run: npm test
+
+      - name: Expo Doctor
+        run: npm run doctor
+
+      - name: Verify Android release hardening configuration
+        shell: bash
+        run: |
+          set -euxo pipefail
+          npx expo prebuild --platform android --no-install
+          test -f android/gradle.properties
+          grep -Fqx 'android.enableMinifyInReleaseBuilds=true' android/gradle.properties
+          grep -Fqx 'android.enableShrinkResourcesInReleaseBuilds=true' android/gradle.properties
+          grep -Eq 'minifyEnabled.*enableMinifyInReleaseBuilds' android/app/build.gradle
+          grep -Eq 'shrinkResources.*enableShrinkResources' android/app/build.gradle
+
+      - name: Commit verified dependency manifests to isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency manifest changes to commit."
+            exit 0
+          fi
+          git commit -m "fix(mobile): align Expo and remediate transitive advisories"
+          git push origin HEAD:chore/dependency-security-validation
