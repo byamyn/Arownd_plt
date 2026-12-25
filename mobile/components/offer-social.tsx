@@ -5,12 +5,12 @@ import { StyleSheet, View } from "react-native";
 
 import { Button, Icon, IconButton, Text as UiText, TextField } from "@/components/ui";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/customer-ui";
-import { createOfferComment, fetchOfferComments, fetchOfferLikeState, toggleOfferLike } from "@/lib/offer-social";
+import { createOfferComment, deleteOfferComment, fetchOfferComments, fetchOfferLikeState, toggleOfferLike } from "@/lib/offer-social";
 import { getSupabaseClient } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 import { useAppTheme } from "@/lib/theme";
 
-export const offerLikeQueryKey = (offerId: string) => ["offer-likes", offerId] as const;
+export const offerLikeQueryKey = (offerId: string, userId: string | null) => ["offer-likes", offerId, userId] as const;
 export const offerCommentsQueryKey = (offerId: string) => ["offer-comments", offerId] as const;
 
 export function OfferLikeButton({ offerId, compact = false }: { offerId: string; compact?: boolean }) {
@@ -19,13 +19,13 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
   const queryClient = useQueryClient();
   const auth = useQuery({ queryKey: ["offer-social-auth"], queryFn: async () => { const { data, error } = await getSupabaseClient().auth.getUser(); if (error) throw error; return data.user; }, retry: false });
   const state = useQuery({
-    queryKey: offerLikeQueryKey(offerId),
+    queryKey: offerLikeQueryKey(offerId, auth.data?.id ?? null),
     queryFn: ({ signal }) => fetchOfferLikeState(offerId, signal),
     enabled: Boolean(offerId) && auth.isSuccess && Boolean(auth.data)
   });
   const mutation = useMutation({
     mutationFn: () => toggleOfferLike(offerId),
-    onSuccess: (next) => queryClient.setQueryData(offerLikeQueryKey(offerId), next)
+    onSuccess: (next) => queryClient.setQueryData(offerLikeQueryKey(offerId, auth.data?.id ?? null), next)
   });
   const liked = state.data?.is_liked ?? false;
   const label = language === "ar" ? (liked ? "إلغاء الإعجاب" : "إعجاب") : (liked ? "Unlike" : "Like");
@@ -66,6 +66,10 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
       );
       await queryClient.invalidateQueries({ queryKey: offerCommentsQueryKey(offerId) });
     }
+  });
+  const remove = useMutation({
+    mutationFn: (commentId: string) => deleteOfferComment(commentId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: offerCommentsQueryKey(offerId) })
   });
   const title = language === "ar" ? "التعليقات" : "Comments";
   const placeholder = language === "ar" ? "اكتب تعليقك..." : "Write a comment...";
@@ -122,6 +126,15 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
             <UiText tone="muted" style={styles.commentDate}>
               {new Intl.DateTimeFormat(language === "ar" ? "ar-DZ" : "en", { dateStyle: "medium" }).format(new Date(comment.created_at))}
             </UiText>
+            {comment.is_mine ? (
+              <Button
+                label={language === "ar" ? "حذف التعليق" : "Delete comment"}
+                size="sm"
+                variant="outline"
+                disabled={remove.isPending}
+                onPress={() => remove.mutate(comment.id)}
+              />
+            ) : null}
           </View>
         </View>
       ))}
