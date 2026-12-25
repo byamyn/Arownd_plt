@@ -40,6 +40,8 @@ jobs:
         run: |
           mv supabase/migrations/20261111213000_preserve_delivery_method_and_admin_quote_access.sql \
             supabase/migrations/20261111213001_preserve_delivery_method_and_admin_quote_access.sql
+          mv supabase/migrations/20261114190000_protect_checkout_inventory_and_verified_reviews.sql \
+            supabase/migrations/20261114190001_protect_checkout_inventory_and_verified_reviews.sql
 
       - name: Start isolated local Supabase stack (exclude optional services)
         env:
