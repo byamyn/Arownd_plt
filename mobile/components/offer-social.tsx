@@ -6,6 +6,7 @@ import { StyleSheet, View } from "react-native";
 import { Button, Icon, IconButton, Text as UiText, TextField } from "@/components/ui";
 import { EmptyState, ErrorState, PageSkeleton } from "@/components/customer-ui";
 import { createOfferComment, fetchOfferComments, fetchOfferLikeState, toggleOfferLike } from "@/lib/offer-social";
+import { getSupabaseClient } from "@/lib/supabase";
 import { useLanguage } from "@/lib/i18n";
 import { useAppTheme } from "@/lib/theme";
 
@@ -16,6 +17,7 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
   const theme = useAppTheme();
   const { language } = useLanguage();
   const queryClient = useQueryClient();
+  const auth = useQuery({ queryKey: ["offer-social-auth"], queryFn: async () => { const { data, error } = await getSupabaseClient().auth.getUser(); if (error) throw error; return data.user; }, retry: false });
   const state = useQuery({
     queryKey: offerLikeQueryKey(offerId),
     queryFn: ({ signal }) => fetchOfferLikeState(offerId, signal),
@@ -33,7 +35,7 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
       <IconButton
         accessibilityLabel={label}
         disabled={state.isPending || state.isError || mutation.isPending}
-        onPress={() => mutation.mutate()}
+        onPress={() => auth.data ? mutation.mutate() : router.push("/login")}
         size={compact ? 38 : 42}
         variant="surface"
         icon={<Icon name="thumbs-up" size={19} color={liked ? theme.colors.accent : theme.colors.foreground} fill={liked ? theme.colors.accent : "none"} />}
@@ -48,6 +50,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
   const { language } = useLanguage();
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
+  const auth = useQuery({ queryKey: ["offer-social-auth"], queryFn: async () => { const { data, error } = await getSupabaseClient().auth.getUser(); if (error) throw error; return data.user; }, retry: false });
   const comments = useQuery({
     queryKey: offerCommentsQueryKey(offerId),
     queryFn: ({ signal }) => fetchOfferComments(offerId, signal),
@@ -72,7 +75,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
   return (
     <View style={[styles.commentsPanel, { borderTopColor: theme.colors.divider }]}>
       <UiText weight="700" style={{ color: theme.colors.foreground }}>{title} ({comments.data?.length ?? 0})</UiText>
-      <View style={styles.commentComposer}>
+      {auth.data ? <View style={styles.commentComposer}>
         <TextField
           value={body}
           onChangeText={setBody}
