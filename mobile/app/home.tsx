@@ -38,6 +38,7 @@ import {
 } from "@/lib/catalog";
 import { BROWSING_CURRENCY_QUERY_KEY, fetchBrowsingCurrencyCode } from "@/lib/country-service";
 import { fetchApprovedReviews } from "@/lib/reviews";
+import { fetchMerchantAccess } from "@/lib/merchant";
 import { translate, useLanguage } from "@/lib/i18n";
 import { registerHomeReselectHandler } from "@/lib/customer-navigation-state";
 import { designTokens, useAppTheme } from "@/lib/theme";
@@ -212,6 +213,15 @@ export default function CustomerHomeScreen() {
     staleTime: 120_000
   });
 
+  const merchantAccess = useQuery({
+    queryKey: ["merchant-access"],
+    queryFn: ({ signal }) => fetchMerchantAccess(signal),
+    staleTime: 30_000,
+    retry: false
+  });
+  const canPublishProducts = merchantAccess.data?.status === "merchant_ready" &&
+    (merchantAccess.data.teamRole === "owner" || merchantAccess.data.teamRole === "admin");
+
   useEffect(() => registerHomeReselectHandler(() => {
     feedListRef.current?.scrollToOffset({ offset: 0, animated: true });
     void queryClient.invalidateQueries({ queryKey: ["customer-home-products"], exact: true });
@@ -254,6 +264,20 @@ export default function CustomerHomeScreen() {
       </View>
 
       <SocialFeedSection />
+
+      {canPublishProducts ? (
+        <Pressable
+          onPress={() => router.push("/merchant/products/new")}
+          accessibilityRole="button"
+          accessibilityLabel={language === "ar" ? "نشر منتج جديد" : "Publish a product"}
+          style={[styles.publishProductButton, { backgroundColor: theme.colors.accent }]}
+        >
+          <Icon name="plus" size={18} color={theme.colors.accentForeground} accessibilityHidden />
+          <UiText weight="700" style={{ color: theme.colors.accentForeground }}>
+            {language === "ar" ? "نشر منتج" : "Publish a product"}
+          </UiText>
+        </Pressable>
+      ) : null}
 
       <View style={styles.sectionHeading}>
         <UiText weight="700">
@@ -382,6 +406,16 @@ const styles = StyleSheet.create({
     borderRadius: designTokens.radius.pill,
     alignItems: "center",
     justifyContent: "center"
+  },
+  publishProductButton: {
+    minHeight: 44,
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: designTokens.spacing.xs,
+    paddingHorizontal: designTokens.spacing.lg,
+    borderRadius: designTokens.radius.pill
   },
   sectionHeading: {
     flexDirection: "row",
