@@ -62,13 +62,15 @@ export async function getCart(): Promise<CartItem[]> {
   return loadCartForOwner(ownerKey);
 }
 
-async function mutateCart(updater: (current: CartItem[]) => CartItem[]): Promise<CartItem[]> {
-  const ownerKey = getCartStorageKey(await resolveCartOwnerId());
+async function mutateCartForOwner(
+  ownerKey: string,
+  updater: (current: CartItem[]) => CartItem[]
+): Promise<CartItem[]> {
   const run = async (): Promise<CartItem[]> => {
     const startGeneration = cacheGeneration;
     const current = await loadCartForOwner(ownerKey);
     const next = updater(current);
-    if (startGeneration === cacheGeneration) {
+    if (startGeneration === cacheGeneration && (activeOwnerKey === null || activeOwnerKey === ownerKey)) {
       cachedCart = next;
       activeOwnerKey = ownerKey;
       initialized = true;
@@ -79,6 +81,19 @@ async function mutateCart(updater: (current: CartItem[]) => CartItem[]): Promise
   const operation = pendingWrite.catch(() => undefined).then(run);
   pendingWrite = operation.then(() => undefined, () => undefined);
   return operation;
+}
+
+async function mutateCart(updater: (current: CartItem[]) => CartItem[]): Promise<CartItem[]> {
+  const ownerKey = getCartStorageKey(await resolveCartOwnerId());
+  return mutateCartForOwner(ownerKey, updater);
+}
+
+/** Clear the cart belonging to the account that completed checkout, even if
+ * the device has switched to another account while the request was pending. */
+export async function clearCartForUser(userId: string): Promise<CartItem[]> {
+  const normalizedUserId = userId.trim();
+  if (!normalizedUserId) throw new Error("INVALID_CART_OWNER");
+  return mutateCartForOwner(getCartStorageKey(normalizedUserId), () => EMPTY_CART);
 }
 
 export async function addToCart(item: CartItem): Promise<CartItem[]> {
