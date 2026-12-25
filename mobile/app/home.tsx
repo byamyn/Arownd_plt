@@ -104,7 +104,6 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
         </View>
         <View style={styles.authorCopy}>
           <UiText weight="700" numberOfLines={1}>{item.store.name}</UiText>
-          <Caption>{translate("merchantMyStore")}</Caption>
         </View>
         <Icon name="chevron-left" size={18} color={theme.colors.muted} accessibilityHidden />
       </Pressable>
