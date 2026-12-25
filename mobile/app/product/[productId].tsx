@@ -35,8 +35,9 @@ export default function ProductDetailsScreen() {
   const browsingCurrency = useQuery({ queryKey: BROWSING_CURRENCY_QUERY_KEY, queryFn: ({ signal }) => fetchBrowsingCurrencyCode(signal), staleTime: 60_000 });
   const addMutation = useMutation({
     mutationFn: addToCart,
-    onSuccess: (next) => {
-      queryClient.setQueryData(CART_QUERY_KEY, next);
+    onSuccess: () => {
+      // Never write a mutation snapshot into the shared query cache: the
+      // authenticated account may have changed while addToCart was pending.
       void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
       imageAnchorRef.current?.measureInWindow((x, y, width, height) => {
         emitCartFly({
