@@ -31,5 +31,5 @@ drop function if exists private.admin_review_wallet_transaction(uuid, text, uuid
 
 alter publication supabase_realtime drop table public.wallet_transactions;
 
-drop table private.wallet_transaction_decisions;
+drop table if exists private.wallet_transaction_decisions;
 drop table public.wallet_transactions;
