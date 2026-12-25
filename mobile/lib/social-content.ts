@@ -66,10 +66,11 @@ export function validateSocialPostDraft(
 
   for (const media of draft.media) {
     if (!media.storagePath.trim()) return "POST_MEDIA_PATH_REQUIRED";
-    if (media.kind === "image" && !media.mimeType.toLowerCase().startsWith("image/")) {
-      return "POST_MEDIA_MIME_MISMATCH";
-    }
-    if (media.kind === "video" && !media.mimeType.toLowerCase().startsWith("video/")) {
+    const mimeType = media.mimeType.toLowerCase();
+    const isImageMime = mimeType.startsWith("image/");
+    const isVideoMime = mimeType.startsWith("video/");
+    if (!isImageMime && !isVideoMime) return "POST_MEDIA_TYPE_UNSUPPORTED";
+    if ((media.kind === "image" && !isImageMime) || (media.kind === "video" && !isVideoMime)) {
       return "POST_MEDIA_MIME_MISMATCH";
     }
     if (!isSupportedMedia(media)) return "POST_MEDIA_TYPE_UNSUPPORTED";
@@ -102,12 +103,15 @@ export function toSocialPostInsert(draft: SocialPostDraft): SocialPostInsert {
   return {
     body: draft.body.trim() || null,
     visibility: draft.visibility,
-    media: draft.media.map((item) => ({
-      ...item,
-      storagePath: item.storagePath.trim(),
-      mimeType: item.mimeType.toLowerCase(),
-      altText: item.altText?.trim() || undefined
-    })),
+    media: draft.media.map((item) => {
+      const altText = item.altText?.trim();
+      return {
+        kind: item.kind,
+        storagePath: item.storagePath.trim(),
+        mimeType: item.mimeType.toLowerCase(),
+        ...(altText ? { altText } : {})
+      };
+    }),
     references
   };
 }

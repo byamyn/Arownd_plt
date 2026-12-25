@@ -1,19 +1,26 @@
 import type { ImagePickerAsset } from "expo-image-picker";
 
+import { getAllowedStoreMediaHostname } from "@/lib/merchant-store-settings-state";
 import { getSupabaseClient } from "@/lib/supabase";
 
 export const STORE_IMAGE_MAX_BYTES = 8 * 1024 * 1024;
 
 const MIME_EXTENSIONS: Readonly<Record<string, string>> = {
-  "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif"
+  "image/jpeg": "jpg", "image/jpg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif"
 };
 
 type StoreImageMetadata = Pick<ImagePickerAsset, "mimeType" | "fileName" | "fileSize">;
 
+function normalizeMimeType(mimeType: string | null | undefined): string | null {
+  const base = mimeType?.split(";")[0]?.trim().toLowerCase();
+  if (!base) return null;
+  return base === "image/jpg" ? "image/jpeg" : base;
+}
+
 function getStoreImageExtension(asset: StoreImageMetadata): string | null {
-  const mime = asset.mimeType?.toLowerCase();
+  const mime = normalizeMimeType(asset.mimeType);
   if (mime) return MIME_EXTENSIONS[mime] ?? null;
-  const extension = asset.fileName?.split(".").pop()?.toLowerCase();
+  const extension = asset.fileName?.split(".").pop()?.trim().toLowerCase();
   if (!extension) return null;
   const extensions: Readonly<Record<string, string>> = { jpeg: "jpg", jpg: "jpg", png: "png", webp: "webp", heic: "heic", heif: "heif" };
   return extensions[extension] ?? null;
@@ -30,7 +37,7 @@ export function getStoreImageStoragePath(imageUrl: string, userId: string): stri
   if (!userId.trim()) return null;
   try {
     const url = new URL(imageUrl);
-    if (url.protocol !== "https:" || url.hostname !== "nagzoafkitfsqlcwsdau.supabase.co" ||
+    if (url.protocol !== "https:" || url.hostname !== getAllowedStoreMediaHostname() ||
       url.username !== "" || url.password !== "" || url.hash !== "") return null;
     const markers = [
       "/storage/v1/object/public/store-media/",
@@ -38,10 +45,9 @@ export function getStoreImageStoragePath(imageUrl: string, userId: string): stri
     ];
     const rawPath = imageUrl.match(/^https:\/\/[^/?#]+([^?#]*)/i)?.[1];
     if (!rawPath) return null;
-    const marker = markers.find((item) => rawPath.includes(item));
+    const marker = markers.find((item) => rawPath.startsWith(item));
     if (!marker) return null;
-    const markerIndex = rawPath.indexOf(marker);
-    const storagePath = decodeURIComponent(rawPath.slice(markerIndex + marker.length));
+    const storagePath = decodeURIComponent(rawPath.slice(marker.length));
     const segments = storagePath.split("/");
     if (!storagePath.startsWith(userId + "/stores/") || segments.length !== 3 ||
       segments.some((segment) => !segment || segment === "." || segment === "..")) return null;
@@ -80,7 +86,7 @@ export async function uploadMerchantStoreImage(
 
   const path = auth.user.id + "/stores/" + kind + "-" + Date.now().toString(36) + "-" +
     Math.random().toString(36).slice(2, 10) + "." + extension;
-  const contentType = asset.mimeType?.toLowerCase() ?? (extension === "jpg" ? "image/jpeg" : "image/" + extension);
+  const contentType = normalizeMimeType(asset.mimeType) ?? (extension === "jpg" ? "image/jpeg" : "image/" + extension);
   const { error: uploadError } = await client.storage.from("store-media").upload(path, body, {
     contentType, cacheControl: "3600", upsert: false
   });

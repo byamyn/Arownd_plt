@@ -5,6 +5,7 @@ import { getStoreImageStoragePath, validateStoreImageAsset } from "@/lib/merchan
 describe("merchant store images", () => {
   it("accepts supported image formats within the upload limit", () => {
     expect(validateStoreImageAsset({ mimeType: "image/jpeg", fileName: "logo.jpg", fileSize: 1024 })).toBe(true);
+    expect(validateStoreImageAsset({ mimeType: "image/jpg", fileName: "logo.jpg", fileSize: 1024 })).toBe(true);
     expect(validateStoreImageAsset({ mimeType: "image/webp", fileName: "cover.webp" })).toBe(true);
   });
 
@@ -26,6 +27,10 @@ describe("merchant store images", () => {
       "https://nagzoafkitfsqlcwsdau.supabase.co/storage/v1/object/public/store-media/user-1/stores/logo.webp",
       "user-1"
     )).toBe("user-1/stores/logo.webp");
+    expect(getStoreImageStoragePath(
+      "https://nagzoafkitfsqlcwsdau.supabase.co/prefix/storage/v1/object/public/store-media/user-1/stores/logo.webp",
+      "user-1"
+    )).toBeNull();
     expect(getStoreImageStoragePath(
       "https://nagzoafkitfsqlcwsdau.supabase.co/storage/v1/object/public/store-media/user-2/stores/logo.webp",
       "user-1"
