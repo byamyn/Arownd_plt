@@ -156,6 +156,26 @@ export async function removePostComment(commentId: string): Promise<void> {
   throwIfError(error);
 }
 
+export async function fetchPostLikeCount(postId: string): Promise<number> {
+  const { count, error } = await getSupabaseClient()
+    .from("social_post_likes")
+    .select("post_id", { count: "exact", head: true })
+    .eq("post_id", postId);
+
+  throwIfError(error);
+  return count ?? 0;
+}
+
+export async function fetchPostCommentCount(postId: string): Promise<number> {
+  const { count, error } = await getSupabaseClient()
+    .from("social_post_comments")
+    .select("id", { count: "exact", head: true })
+    .eq("post_id", postId);
+
+  throwIfError(error);
+  return count ?? 0;
+}
+
 export async function hasLikedPost(postId: string): Promise<boolean> {
   const userId = await requireCurrentUserId();
   const { data, error } = await getSupabaseClient()
