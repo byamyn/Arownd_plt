@@ -293,7 +293,7 @@ export default function ProfileScreen() {
             <StudioBanner onPress={() => router.push("/merchant")} />
           ) : null}
 
-          {merchantAccess.data?.status === "personal" || merchantAccess.data?.status === "merchant_setup_required" ? (
+          {merchantAccess.data?.status === "no_store_access" || merchantAccess.data?.status === "merchant_setup_required" ? (
             <ListItem
               leading={<Icon name="store" size={20} color={theme.colors.muted} />}
               trailing={<Icon name="chevron-left" size={18} color={theme.colors.subtle} />}
