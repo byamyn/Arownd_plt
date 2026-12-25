@@ -21,7 +21,7 @@ import {
   Text as UiText,
   ProductFeedSkeleton
 } from "@/components/ui";
-import { FavoriteButton } from "@/components/favorite-button";
+import { OfferLikeButton } from "@/components/offer-social";
 import { PullToRefresh } from "@/components/ui/pull-to-refresh";
 import {
   fetchFeaturedStores,
@@ -47,6 +47,7 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
   price: string;
 }) {
   const theme = useAppTheme();
+  const { language } = useLanguage();
   const queryClient = useQueryClient();
   const imageUrl = getPrimaryImage(item);
 
@@ -66,7 +67,7 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
       queryFn: ({ signal }) => fetchApprovedReviews("product", item.product.id, signal),
       staleTime: 60_000
     });
-    router.push({ pathname: "/product/[productId]", params: { productId: item.product.id } });
+    router.push({ pathname: "/product/[productId]", params: { productId: item.product.id, offerId: item.id } });
   };
 
   const openStore = () => {
@@ -132,7 +133,6 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
       <View style={styles.postDetails}>
         <View style={styles.postTitleRow}>
           <UiText weight="700" numberOfLines={2} style={styles.productName}>{item.product.name}</UiText>
-          <FavoriteButton kind="products" id={item.product.id} iconOnly />
         </View>
         {item.product.description ? (
           <Caption numberOfLines={2}>{item.product.description}</Caption>
@@ -140,6 +140,16 @@ const ProductFeedCard = memo(function ProductFeedCard({ item, price }: {
         <View style={styles.postFooter}>
           <PriceDisplay value={price} />
           <Button label={translate("homeBuyNow")} onPress={openProduct} size="sm" style={styles.buyButton} />
+        </View>
+        <View style={styles.socialActions}>
+          <OfferLikeButton offerId={item.id} compact />
+          <Button
+            label={language === "ar" ? "التعليقات" : "Comments"}
+            onPress={openProduct}
+            size="sm"
+            variant="outline"
+            startIcon={<Icon name="message-circle" size={16} />}
+          />
         </View>
       </View>
     </View>
@@ -488,5 +498,6 @@ const styles = StyleSheet.create({
   postTitleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: designTokens.spacing.sm },
   productName: { flex: 1, fontSize: 16, lineHeight: 22 },
   postFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: designTokens.spacing.sm },
+  socialActions: { flexDirection: "row", alignItems: "center", gap: designTokens.spacing.md },
   buyButton: { minHeight: 42, minWidth: 112, borderRadius: designTokens.radius.lg }
 });
