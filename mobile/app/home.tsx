@@ -291,7 +291,7 @@ export default function CustomerHomeScreen() {
         <View style={[styles.storeStripFallback, { backgroundColor: theme.colors.surfaceSecondary }]}>
           <Caption>{language === "ar" ? "تعذر تحميل المتاجر المميزة." : "Featured stores could not be loaded."}</Caption>
           <Pressable onPress={() => void featuredStores.refetch()} accessibilityRole="button">
-            <Caption color={theme.colors.accent}>{translate("retry")}</Caption>
+            <Caption tone="accentMuted">{translate("retry")}</Caption>
           </Pressable>
         </View>
       ) : (
@@ -448,6 +448,11 @@ const styles = StyleSheet.create({
     gap: designTokens.spacing.xs,
     paddingHorizontal: designTokens.spacing.md,
     borderRadius: designTokens.radius.lg
+  },
+  feedState: {
+    flex: 1,
+    justifyContent: "center",
+    padding: designTokens.spacing.lg
   },
   postCard: {
     borderWidth: 1,
