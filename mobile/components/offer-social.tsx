@@ -74,7 +74,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
 
   return (
     <View style={[styles.commentsPanel, { borderTopColor: theme.colors.divider }]}>
-      <UiText weight="700" style={{ color: theme.colors.foreground }}>{title} ({comments.data?.length ?? 0})</UiText>
+      <UiText weight="700" style={{ color: theme.colors.foreground }}>{title}{auth.data ? ` (${comments.data?.length ?? 0})` : ""}</UiText>
       {auth.isPending ? <PageSkeleton variant="list" rows={1} /> : auth.data ? <View style={styles.commentComposer}>
         <TextField
           value={body}
@@ -98,15 +98,15 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
           {language === "ar" ? "تعذّر إرسال التعليق. تأكد من تسجيل الدخول وحاول مجددًا." : "Could not post comment. Sign in and try again."}
         </UiText>
       ) : null}
-      {comments.isPending ? <PageSkeleton variant="list" rows={2} /> : null}
-      {comments.isError ? (
+      {auth.data && comments.isPending ? <PageSkeleton variant="list" rows={2} /> : null}
+      {auth.data && comments.isError ? (
         <ErrorState
           title={language === "ar" ? "تعذّر تحميل التعليقات" : "Could not load comments"}
           retryLabel={language === "ar" ? "إعادة المحاولة" : "Retry"}
           onRetry={() => void comments.refetch()}
         />
       ) : null}
-      {!comments.isPending && !comments.isError && !comments.data?.length ? (
+      {auth.data && !comments.isPending && !comments.isError && !comments.data?.length ? (
         <EmptyState title={language === "ar" ? "لا توجد تعليقات بعد" : "No comments yet"} hint={language === "ar" ? "ابدأ النقاش حول هذا العرض." : "Start the conversation about this offer."} />
       ) : null}
       {comments.data?.map((comment) => (
