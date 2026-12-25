@@ -11,6 +11,7 @@ import {
   type MerchantOrderRow
 } from "@/lib/merchant-dashboard-state";
 import {
+  hasNonOwnerTeamMembership,
   resolveMerchantAccessStatus,
   selectActiveStoreMembership,
   type MerchantAccessStatus
@@ -42,11 +43,24 @@ export async function fetchMerchantSignupBusinessName(): Promise<string | null> 
   return normalized.length > 0 ? normalized.slice(0, 100) : null;
 }
 
-const ACTIVE_MERCHANT_STORE_KEY = "arownd.active-merchant-store";
+const ACTIVE_MERCHANT_STORE_KEY_PREFIX = "arownd.active-merchant-store:";
+const LEGACY_ACTIVE_MERCHANT_STORE_KEY = "arownd.active-merchant-store";
 
-export async function setActiveMerchantStoreId(storeId: string | null): Promise<void> {
-  if (storeId) await AsyncStorage.setItem(ACTIVE_MERCHANT_STORE_KEY, storeId);
-  else await AsyncStorage.removeItem(ACTIVE_MERCHANT_STORE_KEY);
+function getActiveMerchantStoreKey(userId: string): string {
+  return ACTIVE_MERCHANT_STORE_KEY_PREFIX + userId;
+}
+
+export async function setActiveMerchantStoreId(storeId: string | null, userId?: string): Promise<void> {
+  let targetUserId = userId;
+  if (!targetUserId) {
+    const { data } = await getSupabaseClient().auth.getSession();
+    targetUserId = data.session?.user?.id;
+  }
+  await AsyncStorage.removeItem(LEGACY_ACTIVE_MERCHANT_STORE_KEY).catch(() => undefined);
+  if (!targetUserId) return;
+  const key = getActiveMerchantStoreKey(targetUserId);
+  if (storeId) await AsyncStorage.setItem(key, storeId);
+  else await AsyncStorage.removeItem(key);
 }
 
 export async function fetchMerchantAccess(signal?: AbortSignal): Promise<MerchantAccess | null> {
@@ -103,7 +117,7 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     }
   }
   const stores = Array.from(new Map(storeMemberships.map((item) => [item.id, item])).values());
-  const preferredStoreId = await AsyncStorage.getItem(ACTIVE_MERCHANT_STORE_KEY);
+  const preferredStoreId = await AsyncStorage.getItem(getActiveMerchantStoreKey(userId));
   const selectedStore = selectActiveStoreMembership(
     stores,
     preferredStoreId,
@@ -117,7 +131,7 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     accountType,
     roles,
     hasOwnedStore: ownedStores.length > 0,
-    hasTeamMembership: stores.length > 0
+    hasTeamMembership: hasNonOwnerTeamMembership(membershipRows, ownedStoreIds)
   });
 
   return {

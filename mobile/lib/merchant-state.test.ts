@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
+import { hasNonOwnerTeamMembership, resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
 
 describe("resolveMerchantAccessStatus", () => {
   it("allows merchant mode only when account type, role, and owned store agree", () => {
@@ -21,6 +21,36 @@ describe("resolveMerchantAccessStatus", () => {
   });
   it("rejects mismatched account type, role, and store ownership signals", () => {
     expect(resolveMerchantAccessStatus({ accountType: "personal", roles: ["merchant"], hasOwnedStore: true })).toBe("inconsistent");
+  });
+});
+
+describe("hasNonOwnerTeamMembership", () => {
+  it("ignores the synced owner row for an owned store", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "store-owned", role: "owner" }],
+      new Set(["store-owned"])
+    )).toBe(false);
+  });
+
+  it("ignores stray owner rows even when ownedStoreIds is empty", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "store-1", role: "owner" }],
+      new Set()
+    )).toBe(false);
+  });
+
+  it("recognizes admin or staff memberships on non-owned stores", () => {
+    expect(hasNonOwnerTeamMembership(
+      [
+        { store_id: "store-owned", role: "owner" },
+        { store_id: "store-other", role: "staff" }
+      ],
+      new Set(["store-owned"])
+    )).toBe(true);
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "store-other", role: "admin" }],
+      new Set()
+    )).toBe(true);
   });
 });
 

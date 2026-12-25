@@ -113,7 +113,9 @@ export async function signUpBusiness(input: BusinessSignupInput): Promise<boolea
     data: {
       username: input.username,
       full_name: input.username,
-      account_type: "merchant",
+      // Store management is only granted server-side when a store is created
+      // or via explicit team membership, never from client signup choice.
+      account_type: "personal",
       country_code: countryCode,
       business_name: input.businessName.trim(),
       ...(inviteCode ? { invite_code: inviteCode } : {})
