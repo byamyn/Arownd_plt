@@ -49,7 +49,7 @@ create or replace function public.touch_account_deletion_request()
 returns trigger
 language plpgsql
 set search_path = public
-as $
+as $function$
 begin
   new.updated_at := now();
   if new.status in ('completed', 'rejected') and old.status is distinct from new.status then
@@ -57,7 +57,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 
 drop trigger if exists account_deletion_requests_touch_updated_at
   on public.account_deletion_requests;
