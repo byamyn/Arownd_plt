@@ -38,7 +38,7 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
         onPress={() => auth.data ? mutation.mutate() : router.push("/login")}
         size={compact ? 38 : 42}
         variant="surface"
-        icon={<Icon name="thumbs-up" size={19} color={liked ? theme.colors.accent : theme.colors.foreground} fill={liked ? theme.colors.accent : "none"} />}
+        icon={<Icon name="heart" size={19} color={liked ? theme.colors.accent : theme.colors.foreground} fill={liked ? theme.colors.accent : "none"} />}
       />
       <UiText tone="muted" style={styles.count}>{auth.data ? (state.data?.like_count ?? 0) : ""}</UiText>
     </View>
@@ -112,7 +112,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
       {comments.data?.map((comment) => (
         <View key={comment.id} style={[styles.comment, { borderBottomColor: theme.colors.divider }]}>
           <View style={[styles.commentAvatar, { backgroundColor: theme.colors.surfaceMuted }]}>
-            <Icon name="user-round" size={16} color={theme.colors.muted} />
+            <Icon name="user" size={16} color={theme.colors.muted} />
           </View>
           <View style={styles.commentContent}>
             <UiText weight="600" style={{ color: theme.colors.foreground }}>
