@@ -175,6 +175,9 @@ export async function sendMerchantOrderDisputeMessage(
       if (!response.ok) throw new Error("dispute_attachment_read_failed");
       return response.blob();
     });
+    if (blob.size === 0 || blob.size > 10 * 1024 * 1024) {
+      throw new Error("dispute_attachment_too_large");
+    }
     const fileName = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) + "." + extension;
     attachmentPath = disputeId + "/" + auth.user.id + "/" + fileName;
     const { error: uploadError } = await client.storage
@@ -194,5 +197,15 @@ export async function sendMerchantOrderDisputeMessage(
     message: safeMessage,
     attachment_path: attachmentPath
   });
-  if (error) throw error;
+  if (error) {
+    if (attachmentPath) {
+      const { error: cleanupError } = await client.storage
+        .from("merchant-order-disputes")
+        .remove([attachmentPath]);
+      if (cleanupError) {
+        throw new Error("dispute_message_failed_storage_cleanup_required", { cause: error });
+      }
+    }
+    throw error;
+  }
 }
