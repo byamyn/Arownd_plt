@@ -23,8 +23,8 @@ create table public.social_posts (
     check (visibility in ('public', 'private')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint social_posts_content_required
-    check (nullif(btrim(coalesce(body, '')), '') is not null)
+  constraint social_posts_body_length
+    check (body is null or char_length(body) <= 5000)
 );
 
 create index social_posts_public_created_idx
