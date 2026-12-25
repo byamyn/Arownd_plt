@@ -49,7 +49,7 @@ export default function MerchantEntryScreen() {
     return <Redirect href="/merchant/orders" />;
   }
 
-  if (access.data.status === "personal" || access.data.status === "merchant_setup_required") {
+  if (access.data.status === "no_store_access" || access.data.status === "merchant_setup_required") {
     return (
       <SafeAreaView edges={["top", "left", "right"]} style={[styles.safe, { backgroundColor: theme.colors.background }]}>
         <RefreshableScrollView contentContainerStyle={styles.entryContent} refreshing={access.isFetching} onRefresh={() => { void access.refetch(); }}>
@@ -60,7 +60,7 @@ export default function MerchantEntryScreen() {
               {translate("merchantEntryTitle")}
             </UiText>
             <UiText style={[styles.body, { color: theme.colors.muted }]}>
-              {access.data.status === "personal"
+              {access.data.status === "no_store_access"
                 ? translate("merchantStatusPersonalHint")
                 : translate("merchantStatusSetupHint")}
             </UiText>
