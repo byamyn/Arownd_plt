@@ -11,6 +11,7 @@ import {
   type MerchantOrderRow
 } from "@/lib/merchant-dashboard-state";
 import {
+  hasNonOwnerTeamMembership,
   resolveMerchantAccessStatus,
   selectActiveStoreMembership,
   type MerchantAccessStatus
@@ -123,7 +124,7 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
   const status = resolveMerchantAccessStatus({
     roles,
     hasOwnedStore: ownedStores.length > 0,
-    hasTeamMembership: stores.length > 0
+    hasTeamMembership: hasNonOwnerTeamMembership(membershipRows, ownedStoreIds)
   });
 
   return {
