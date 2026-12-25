@@ -198,9 +198,10 @@ export default function MerchantNewProductScreen() {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["merchant-products", storeId] }),
         queryClient.invalidateQueries({ queryKey: ["merchant-dashboard", storeId] }),
-        queryClient.invalidateQueries({ queryKey: ["near-stores"] })
+        queryClient.invalidateQueries({ queryKey: ["near-stores"] }),
+        queryClient.invalidateQueries({ queryKey: ["customer-home-products"] })
       ]);
-      router.replace("/merchant/products");
+      router.replace("/home");
     } catch (error) {
       const errorKind = classifyMerchantProductCreateError(error);
       const messageKey = {
