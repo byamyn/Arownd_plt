@@ -1,12 +1,25 @@
 import { z } from "zod";
 
+const DEFAULT_SUPABASE_HOST = "nagzoafkitfsqlcwsdau.supabase.co";
+
+export function getAllowedStoreMediaHostname(): string {
+  const configured = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+  if (!configured) return DEFAULT_SUPABASE_HOST;
+  try {
+    const parsed = new URL(configured);
+    return parsed.protocol === "https:" && parsed.hostname ? parsed.hostname : DEFAULT_SUPABASE_HOST;
+  } catch {
+    return DEFAULT_SUPABASE_HOST;
+  }
+}
+
 function isStoreMediaUrl(value: string): boolean {
   if (!value) return true;
   try {
     const url = new URL(value);
     if (
       url.protocol !== "https:" ||
-      url.hostname !== "nagzoafkitfsqlcwsdau.supabase.co" ||
+      url.hostname !== getAllowedStoreMediaHostname() ||
       url.username !== "" ||
       url.password !== "" ||
       url.hash !== ""
