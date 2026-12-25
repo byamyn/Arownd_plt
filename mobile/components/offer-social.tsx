@@ -21,7 +21,7 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
   const state = useQuery({
     queryKey: offerLikeQueryKey(offerId),
     queryFn: ({ signal }) => fetchOfferLikeState(offerId, signal),
-    enabled: Boolean(offerId)
+    enabled: Boolean(offerId) && auth.isSuccess && Boolean(auth.data)
   });
   const mutation = useMutation({
     mutationFn: () => toggleOfferLike(offerId),
@@ -69,7 +69,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
   });
   const title = language === "ar" ? "التعليقات" : "Comments";
   const placeholder = language === "ar" ? "اكتب تعليقك..." : "Write a comment...";
-  const loginLabel = language === "ar" ? "سجّل الدخول للتعليق" : "Sign in to comment";
+  const loginLabel = language === "ar" ? "سجّل الدخول لعرض التعليقات وإضافتها" : "Sign in to view and add comments";
   const sendLabel = language === "ar" ? "إرسال" : "Post";
 
   return (
@@ -92,7 +92,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
           loading={submit.isPending}
           onPress={() => submit.mutate()}
         />
-      </View> : <Button label={language === "ar" ? "سجّل الدخول لعرض التعليقات وإضافتها" : "Sign in to view and add comments"} variant="outline" onPress={() => router.push("/login")} />}
+      </View> : <Button label={loginLabel} variant="outline" onPress={() => router.push("/login")} />}
       {submit.isError ? (
         <UiText tone="danger" style={styles.errorText}>
           {language === "ar" ? "تعذّر إرسال التعليق. تأكد من تسجيل الدخول وحاول مجددًا." : "Could not post comment. Sign in and try again."}
