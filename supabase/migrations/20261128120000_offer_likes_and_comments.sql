@@ -58,7 +58,7 @@ create policy offer_comments_insert_own
     and char_length(btrim(body)) between 1 and 2000
     and exists (
       select 1 from public.store_offers so
-      where so.id = offer_id and so.is_available = true
+      where so.id = offer_id
     )
   );
 
@@ -90,12 +90,12 @@ begin
 
   if not exists (
     select 1 from public.store_offers so
-    where so.id = _offer_id and so.is_available = true
+    where so.id = _offer_id
   ) then
     raise exception 'offer_not_available';
   end if;
 
-  delete from public.offer_likes ol
+  perform pg_catalog.pg_advisory_xact_lock(\n    pg_catalog.hashtextextended(_offer_id::text || ':' || actor_id::text || ':offer-like', 0)\n  );\n\n  delete from public.offer_likes ol
   where ol.offer_id = _offer_id and ol.user_id = actor_id;
 
   if not found then
@@ -114,6 +114,39 @@ begin
   );
 end;
 $function$;
+
+
+create or replace function private.guard_offer_comment_rate()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  recent_count integer;
+begin
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(new.user_id::text || ':offer-comment-rate', 0)
+  );
+
+  select count(*)::integer into recent_count
+  from public.offer_comments oc
+  where oc.user_id = new.user_id
+    and oc.created_at > now() - interval '1 minute';
+
+  if recent_count >= 5 then
+    raise exception 'comment_rate_limited';
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.guard_offer_comment_rate() from public, anon, authenticated;
+
+create trigger offer_comments_rate_guard
+before insert on public.offer_comments
+for each row execute function private.guard_offer_comment_rate();
 
 revoke all on function public.toggle_offer_like(uuid) from public, anon;
 grant execute on function public.toggle_offer_like(uuid) to authenticated;
