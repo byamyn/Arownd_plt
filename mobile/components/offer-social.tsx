@@ -34,7 +34,7 @@ export function OfferLikeButton({ offerId, compact = false }: { offerId: string;
     <View style={styles.likeAction}>
       <IconButton
         accessibilityLabel={label}
-        disabled={state.isPending || state.isError || mutation.isPending}
+        disabled={auth.isPending || state.isPending || state.isError || mutation.isPending}
         onPress={() => auth.data ? mutation.mutate() : router.push("/login")}
         size={compact ? 38 : 42}
         variant="surface"
@@ -75,7 +75,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
   return (
     <View style={[styles.commentsPanel, { borderTopColor: theme.colors.divider }]}>
       <UiText weight="700" style={{ color: theme.colors.foreground }}>{title} ({comments.data?.length ?? 0})</UiText>
-      {auth.data ? <View style={styles.commentComposer}>
+      {auth.isPending ? <PageSkeleton variant="list" rows={1} /> : auth.data ? <View style={styles.commentComposer}>
         <TextField
           value={body}
           onChangeText={setBody}
