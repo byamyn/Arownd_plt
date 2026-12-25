@@ -60,6 +60,12 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
   let accountTypeRequest = client.rpc("get_my_account_type");
   let rolesRequest = client.from("user_roles").select("role").eq("user_id", userId);
   let storeRequest = client.from("stores").select("id, name, slug").eq("owner_id", userId).order("created_at", { ascending: true });
+  let profileCountryRequest = client.from("profiles").select("country_code").eq("user_id", userId);
+  let capabilityRequest = client
+    .from("user_capabilities")
+    .select("capability, status, country_code")
+    .eq("user_id", userId)
+    .eq("capability", "manage_store");
   let membershipRequest = client
     .from("store_team_members")
     .select("store_id, role, store:stores!inner(id, name, slug)")
@@ -69,22 +75,35 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     accountTypeRequest = accountTypeRequest.abortSignal(signal);
     rolesRequest = rolesRequest.abortSignal(signal);
     storeRequest = storeRequest.abortSignal(signal);
+    profileCountryRequest = profileCountryRequest.abortSignal(signal);
+    capabilityRequest = capabilityRequest.abortSignal(signal);
     membershipRequest = membershipRequest.abortSignal(signal);
   }
 
-  const [accountTypeResult, rolesResult, storeResult, membershipResult] = await Promise.all([
+  const [accountTypeResult, rolesResult, storeResult, profileCountryResult, capabilityResult, membershipResult] = await Promise.all([
     accountTypeRequest,
     rolesRequest,
     storeRequest,
+    profileCountryRequest.maybeSingle(),
+    capabilityRequest,
     membershipRequest
   ]);
 
   if (accountTypeResult.error) throw accountTypeResult.error;
   if (rolesResult.error) throw rolesResult.error;
   if (storeResult.error) throw storeResult.error;
+  if (profileCountryResult.error) throw profileCountryResult.error;
+  if (capabilityResult.error) throw capabilityResult.error;
   if (membershipResult.error) throw membershipResult.error;
 
   const accountType = AccountTypeSchema.parse(accountTypeResult.data as unknown);
+  const profileCountry = z.object({ country_code: z.string().length(2) }).nullable().parse(profileCountryResult.data as unknown);
+  const capabilityRows = z.array(z.object({
+    capability: z.literal("manage_store"),
+    status: z.enum(["setup_required", "active", "pending_review", "suspended", "rejected", "unavailable"]),
+    country_code: z.string().length(2)
+  })).parse(capabilityResult.data as unknown);
+  const storeCapability = capabilityRows.find((row) => row.country_code === profileCountry?.country_code);
   const roles = RoleRowsSchema.parse(rolesResult.data as unknown).map((row) => row.role);
   const membershipRows = z.array(z.object({
     store_id: z.string().uuid(),
@@ -117,7 +136,9 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     accountType,
     roles,
     hasOwnedStore: ownedStores.length > 0,
-    hasTeamMembership: stores.length > 0
+    hasTeamMembership: membershipRows.length > 0,
+    hasActiveStoreCapability: storeCapability?.status === "active",
+    hasStoreSetupCapability: storeCapability?.status === "setup_required"
   });
 
   return {

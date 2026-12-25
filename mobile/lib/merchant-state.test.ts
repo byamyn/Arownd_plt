@@ -2,8 +2,28 @@ import { describe, expect, it } from "vitest";
 import { resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
 
 describe("resolveMerchantAccessStatus", () => {
-  it("allows merchant mode only when account type, role, and owned store agree", () => {
-    expect(resolveMerchantAccessStatus({ accountType: "merchant", roles: ["merchant"], hasOwnedStore: true })).toBe("merchant_ready");
+  it("allows store management when the account capability, role, and owned store agree", () => {
+    expect(resolveMerchantAccessStatus({
+      accountType: "personal",
+      roles: ["merchant"],
+      hasOwnedStore: true,
+      hasActiveStoreCapability: true
+    })).toBe("merchant_ready");
+  });
+  it("does not grant store access from account type and role without the capability", () => {
+    expect(resolveMerchantAccessStatus({
+      accountType: "merchant",
+      roles: ["merchant"],
+      hasOwnedStore: true
+    })).toBe("inconsistent");
+  });
+  it("does not allow a capability without its owned store", () => {
+    expect(resolveMerchantAccessStatus({
+      accountType: "personal",
+      roles: ["merchant"],
+      hasOwnedStore: false,
+      hasActiveStoreCapability: true
+    })).toBe("inconsistent");
   });
   it("keeps a personal account in personal mode without merchant capabilities", () => {
     expect(resolveMerchantAccessStatus({ accountType: "personal", roles: [], hasOwnedStore: false })).toBe("personal");
@@ -15,6 +35,14 @@ describe("resolveMerchantAccessStatus", () => {
       hasOwnedStore: false,
       hasTeamMembership: true
     })).toBe("merchant_ready");
+  });
+  it("allows an account with store setup capability to continue onboarding", () => {
+    expect(resolveMerchantAccessStatus({
+      accountType: "personal",
+      roles: [],
+      hasOwnedStore: false,
+      hasStoreSetupCapability: true
+    })).toBe("merchant_setup_required");
   });
   it("identifies an incomplete merchant setup without granting merchant access", () => {
     expect(resolveMerchantAccessStatus({ accountType: "merchant", roles: ["merchant"], hasOwnedStore: false })).toBe("merchant_setup_required");
