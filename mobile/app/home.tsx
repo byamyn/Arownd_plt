@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { CustomerNavigation } from "@/components/customer-navigation";
+import { SocialFeedSection } from "@/components/social-feed-section";
 import { CustomerMainHeader } from "@/components/customer-main-header";
 import { EmptyState, ErrorState } from "@/components/customer-ui";
 import {
@@ -251,6 +252,8 @@ export default function CustomerHomeScreen() {
           <Icon name="search" size={20} color={theme.colors.foreground} accessibilityHidden />
         </Pressable>
       </View>
+
+      <SocialFeedSection />
 
       <View style={styles.sectionHeading}>
         <UiText weight="700">
