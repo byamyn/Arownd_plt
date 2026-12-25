@@ -50,7 +50,18 @@ begin
   if actor_id is null then
     raise exception 'not_authenticated';
   end if;
-  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+  if not exists (
+    select 1
+    from public.store_offers so
+    join public.stores s on s.id = so.store_id
+    left join public.profiles p on p.user_id = actor_id
+    where so.id = _offer_id
+      and (
+        p.browsing_country_code = s.country_code
+        or s.owner_id = actor_id
+        or private.is_store_team_member(s.id)
+      )
+  ) then
     raise exception 'offer_not_found';
   end if;
 
@@ -77,7 +88,18 @@ begin
   if actor_id is null then
     raise exception 'not_authenticated';
   end if;
-  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+  if not exists (
+    select 1
+    from public.store_offers so
+    join public.stores s on s.id = so.store_id
+    left join public.profiles p on p.user_id = actor_id
+    where so.id = _offer_id
+      and (
+        p.browsing_country_code = s.country_code
+        or s.owner_id = actor_id
+        or private.is_store_team_member(s.id)
+      )
+  ) then
     raise exception 'offer_not_found';
   end if;
 
@@ -136,7 +158,7 @@ before insert on public.offer_comments
 for each row execute function private.guard_offer_comment_rate();
 
 create or replace function public.get_offer_comments(_offer_id uuid)
-returns table (id uuid, body text, created_at timestamptz)
+returns table (id uuid, body text, created_at timestamptz, is_mine boolean)
 language plpgsql
 stable
 security definer
@@ -146,12 +168,23 @@ begin
   if auth.uid() is null then
     raise exception 'not_authenticated';
   end if;
-  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+  if not exists (
+    select 1
+    from public.store_offers so
+    join public.stores s on s.id = so.store_id
+    left join public.profiles p on p.user_id = actor_id
+    where so.id = _offer_id
+      and (
+        p.browsing_country_code = s.country_code
+        or s.owner_id = actor_id
+        or private.is_store_team_member(s.id)
+      )
+  ) then
     raise exception 'offer_not_found';
   end if;
 
   return query
-  select oc.id, oc.body, oc.created_at
+  select oc.id, oc.body, oc.created_at, (oc.user_id = auth.uid())
   from public.offer_comments oc
   where oc.offer_id = _offer_id
     and oc.status = 'published'
@@ -161,7 +194,7 @@ end;
 $function$;
 
 create or replace function public.create_offer_comment(_offer_id uuid, _body text)
-returns table (id uuid, body text, created_at timestamptz)
+returns table (id uuid, body text, created_at timestamptz, is_mine boolean)
 language plpgsql
 security definer
 set search_path = ''
@@ -177,7 +210,18 @@ begin
   if char_length(normalized_body) not between 1 and 2000 then
     raise exception 'invalid_comment';
   end if;
-  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+  if not exists (
+    select 1
+    from public.store_offers so
+    join public.stores s on s.id = so.store_id
+    left join public.profiles p on p.user_id = actor_id
+    where so.id = _offer_id
+      and (
+        p.browsing_country_code = s.country_code
+        or s.owner_id = actor_id
+        or private.is_store_team_member(s.id)
+      )
+  ) then
     raise exception 'offer_not_found';
   end if;
 
@@ -185,7 +229,28 @@ begin
   values (_offer_id, actor_id, normalized_body)
   returning * into created_comment;
 
-  return query select created_comment.id, created_comment.body, created_comment.created_at;
+  return query select created_comment.id, created_comment.body, created_comment.created_at, true;
+end;
+$function$;
+
+create or replace function public.delete_offer_comment(_comment_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated';
+  end if;
+
+  delete from public.offer_comments oc
+  where oc.id = _comment_id
+    and oc.user_id = auth.uid();
+
+  if not found then
+    raise exception 'comment_not_found';
+  end if;
 end;
 $function$;
 
@@ -193,9 +258,11 @@ revoke all on function public.get_offer_like_state(uuid) from public, anon;
 revoke all on function public.toggle_offer_like(uuid) from public, anon;
 revoke all on function public.get_offer_comments(uuid) from public, anon;
 revoke all on function public.create_offer_comment(uuid, text) from public, anon;
+revoke all on function public.delete_offer_comment(uuid) from public, anon;
 grant execute on function public.get_offer_like_state(uuid) to authenticated;
 grant execute on function public.toggle_offer_like(uuid) to authenticated;
 grant execute on function public.get_offer_comments(uuid) to authenticated;
 grant execute on function public.create_offer_comment(uuid, text) to authenticated;
+grant execute on function public.delete_offer_comment(uuid) to authenticated;
 
 commit;
