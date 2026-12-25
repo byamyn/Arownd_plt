@@ -265,7 +265,8 @@ export default function ProductDetailsScreen() {
         </Pressable>
         {reviewsExpanded ? <ReviewPanel targetType="product" targetId={productId} /> : null}
       </View>
-      {selectedOffer ? <OfferCommentsPanel offerId={selectedOffer.id} /> : null}\n      <ContentReportAction targetType="product" targetId={productId} />
+      {selectedOffer ? <OfferCommentsPanel offerId={selectedOffer.id} /> : null}
+      <ContentReportAction targetType="product" targetId={productId} />
               </ScrollView>
             )}
           />
