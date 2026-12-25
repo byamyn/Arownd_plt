@@ -17,7 +17,6 @@ import {
   fetchPostLikeCount,
   fetchSocialFeed,
   hasLikedPost,
-  removePostComment,
   setPostLike,
   type SocialFeedPost
 } from "@/lib/social-posts";
@@ -191,17 +190,6 @@ function SocialPostCard({ post }: { post: SocialFeedPost }) {
     onError: () => setActionError(true)
   });
 
-  const deleteCommentMutation = useMutation({
-    mutationFn: (commentId: string) => removePostComment(commentId),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["social-post-comments", post.id] }),
-        queryClient.invalidateQueries({ queryKey: ["social-post-comment-count", post.id] })
-      ]);
-    },
-    onError: () => setActionError(true)
-  });
-
   return (
     <View style={[styles.postCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
       <View style={styles.postHeader}>
@@ -261,14 +249,7 @@ function SocialPostCard({ post }: { post: SocialFeedPost }) {
                 </UiText>
                 <UiText>{comment.body}</UiText>
               </View>
-              <Pressable
-                onPress={() => deleteCommentMutation.mutate(comment.id)}
-                accessibilityRole="button"
-                accessibilityLabel={language === "ar" ? "حذف تعليقي" : "Delete my comment"}
-                hitSlop={8}
-              >
-                <Icon name="trash-2" size={16} color={theme.colors.muted} accessibilityHidden />
-              </Pressable>
+
             </View>
           ))}
           <View style={styles.commentComposer}>
