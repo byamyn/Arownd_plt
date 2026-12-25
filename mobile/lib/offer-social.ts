@@ -10,7 +10,8 @@ const LikeStateSchema = z.object({
 const CommentSchema = z.object({
   id: z.string().uuid(),
   body: z.string(),
-  created_at: z.string()
+  created_at: z.string(),
+  is_mine: z.boolean()
 });
 
 export type OfferComment = z.infer<typeof CommentSchema>;
@@ -53,4 +54,11 @@ export async function createOfferComment(offerId: string, body: string): Promise
   });
   if (error) throw error;
   return CommentSchema.parse(firstRpcRow(data as unknown as Record<string, unknown> | Record<string, unknown>[]));
+}
+
+export async function deleteOfferComment(commentId: string): Promise<void> {
+  const { error } = await getSupabaseClient().rpc("delete_offer_comment", {
+    _comment_id: commentId
+  });
+  if (error) throw error;
 }
