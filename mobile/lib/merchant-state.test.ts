@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
+import { hasNonOwnerTeamMembership, resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
 
 describe("resolveMerchantAccessStatus", () => {
   it("activates store capabilities when a merchant role and owned store exist", () => {
@@ -20,6 +20,36 @@ describe("resolveMerchantAccessStatus", () => {
 
   it("identifies an incomplete store setup without granting store access", () => {
     expect(resolveMerchantAccessStatus({ roles: ["merchant"], hasOwnedStore: false })).toBe("merchant_setup_required");
+  });
+});
+
+describe("hasNonOwnerTeamMembership", () => {
+  it("does not treat a synchronized owner row as a collaborator capability", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "owned-store", role: "owner" }],
+      new Set(["owned-store"])
+    )).toBe(false);
+  });
+
+  it("ignores an owner row when the store is not actually owned by the user", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "other-store", role: "owner" }],
+      new Set()
+    )).toBe(false);
+  });
+
+  it("recognizes explicit admin and staff memberships on another person's store", () => {
+    expect(hasNonOwnerTeamMembership(
+      [
+        { store_id: "owned-store", role: "owner" },
+        { store_id: "team-store", role: "staff" }
+      ],
+      new Set(["owned-store"])
+    )).toBe(true);
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "team-store", role: "admin" }],
+      new Set()
+    )).toBe(true);
   });
 });
 
