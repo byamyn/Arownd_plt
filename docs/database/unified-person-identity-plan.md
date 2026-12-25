@@ -54,11 +54,17 @@ The migration:
 - Backfills the default customer role for every existing profile with `ON CONFLICT DO NOTHING`; it does not remove merchant roles or team permissions.
 - Drops `get_my_account_type()`, `profiles.account_type`, and `public.account_type` after replacing the known active dependencies.
 
+## Migration replay compatibility finding
+
+The first clean local replay stopped before reaching the identity migration because historical migration `20261030201916_stabilize_delivery_identity_and_tracking.sql` expected `public.schema_migrations` to exist. The live database contains this legacy internal table, but no earlier tracked migration created it.
+
+The historical migration now creates the table with the observed columns and primary key using `CREATE TABLE IF NOT EXISTS` before enabling RLS. On the already-provisioned live database this statement would be a no-op and would preserve existing rows; this change has not been applied to the live database. The local validation workflow excludes optional services to reduce unnecessary container pulls while retaining the database, Auth, Realtime, and Storage services needed by the migration chain.
+
 ## Validation and safety boundaries
 
-- A pinned Supabase CLI 3.4.0 GitHub Actions workflow generated the migration filename. The temporary scaffolding workflow removed itself after the commit.
-- `.github/workflows/supabase-migration-validation.yml` runs the full migration history on an isolated local Supabase stack using CLI 3.4.0. It does not link to or connect to the hosted Arownd database.
-- The local replay workflow is currently the required validation gate. Do not treat the migration as verified until that workflow succeeds and its resulting schema is inspected.
+- A pinned Supabase CLI 3.4.0 GitHub Actions workflow generated the identity migration filename. The temporary scaffolding workflow removed itself after the commit.
+- `.github/workflows/supabase-migration-validation.yml` replays the full migration history on an isolated local Supabase stack. It does not link to or connect to the hosted Arownd database.
+- The local replay workflow is the required validation gate. Do not treat the migration as verified until that workflow succeeds and the final schema is inspected.
 - Do not apply this migration to the live database as part of this branch task.
 - Do not merge this work into `main` or deploy it without explicit approval.
 - Do not merge or consolidate auth users based on account type.
