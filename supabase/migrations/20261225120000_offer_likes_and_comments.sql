@@ -176,7 +176,7 @@ begin
     where so.id = _offer_id
       and (
         p.browsing_country_code = s.country_code
-        or s.owner_id = actor_id
+        or s.owner_id = auth.uid()
         or private.is_store_team_member(s.id)
       )
   ) then
