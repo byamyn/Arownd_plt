@@ -19,19 +19,19 @@ Inspected the connected Arownd Supabase project on 2026-12-25. No database write
 
 The account-type distribution is a legacy label; it is not a reason to create, merge, or replace authentication identities. The database audit did not attempt to infer whether two different auth users represent the same human.
 
-## Live database dependencies that must be replaced before dropping account_type
+## Active database dependencies replaced by the migration
 
 The read-only catalog inspection found these active dependencies:
 
-1. `public.handle_new_user()` reads `raw_user_meta_data.account_type`, writes `profiles.account_type`, and assigns either `customer` or `merchant` at signup.
-2. `public.create_my_store(...)` and `public.create_my_store_for_account(...)` promote the profile by updating `account_type` to `merchant`. Store creation should instead create the store and grant the merchant capability only.
-3. `public.get_my_account_type()` exposes the legacy classification.
-4. `private.guard_merchant_product_metadata_update()` calls `get_my_account_type()` in addition to checking the merchant role and store ownership.
-5. `public.set_my_profile_visibility(boolean)` checks the account type even though all remaining account types are eligible for public profile visibility.
-6. `private.sync_public_personal_profile()` filters the public profile projection by account type.
-7. Three policies on `storage.objects` (store-media upload, update, and delete) require `profiles.account_type = 'merchant'` as well as the merchant role and store ownership.
+1. `public.handle_new_user()` read `raw_user_meta_data.account_type`, wrote `profiles.account_type`, and assigned either `customer` or `merchant` at signup. The migration now ignores legacy account-type metadata and assigns the default customer capability to every new person.
+2. `public.create_my_store(...)` and `public.create_my_store_for_account(...)` previously promoted the profile by updating `account_type`. They now create the store and grant the merchant capability without changing identity classification.
+3. `public.get_my_account_type()` exposed the legacy classification. The migration drops it after replacing its caller.
+4. `private.guard_merchant_product_metadata_update()` previously called `get_my_account_type()`. It now authorizes product metadata changes through merchant capability and the existing ownership/offer checks.
+5. `public.set_my_profile_visibility(boolean)` previously checked account type. It now checks authentication and profile existence, then applies the requested visibility.
+6. `private.sync_public_personal_profile()` previously filtered public profile projection by account type. It now follows `profiles.is_public`.
+7. Three `storage.objects` policies for store-media upload, update, and delete previously required `profiles.account_type = 'merchant'`. They now retain the existing authenticated owner, storage path, store, and merchant-role predicates without the legacy account-type predicate.
 
-The repository history also contains earlier definitions and policies that use account type in store creation, product editing, media quotas, review-related store checks, and public-profile synchronization. The final migration must replace the active definitions in the deployed schema and ensure a fresh migration replay reaches the same final schema.
+The migration uses `DROP COLUMN` and `DROP TYPE` without `CASCADE`. If an unrecorded dependency exists, the migration will fail safely rather than silently deleting that dependency.
 
 ## Target model
 
@@ -42,28 +42,28 @@ The repository history also contains earlier definitions and policies that use a
 - Other future capabilities (including delivery work) must attach to the same `auth.users.id`; they must not create a separate login identity.
 - Existing auth user IDs, profile IDs, stores, offers, orders, team memberships, and ownership links must remain unchanged.
 
-## Required migration sequence
+## Migration implementation
 
-1. Replace the signup trigger so legacy clients may continue sending an `account_type` metadata field, but the server ignores it, creates one profile, and assigns the default buyer capability.
-2. Replace both store-creation RPCs so they retain their existing validation and transactional behavior but never mutate an account-type field. Store creation grants the merchant capability after all validation succeeds.
-3. Replace merchant product metadata guards to rely on the existing merchant capability and store ownership checks, not account classification.
-4. Replace profile-visibility and public-profile synchronization functions so public visibility depends on the profile's visibility setting, not an account type.
-5. Replace the three store-media policies while preserving authenticated ownership, storage path, and merchant capability checks.
-6. Backfill the default buyer capability for every existing profile without removing merchant roles or team permissions.
-7. Drop `get_my_account_type()`, remove the `profiles.account_type` column, and drop the `public.account_type` enum only after all dependencies are replaced.
-8. Verify catalog dependencies, functions, triggers, views, RLS policies, and storage policies contain no remaining account-type references. Regenerate database types and run the full CI suite.
+File generated by Supabase CLI on the development branch:
 
-## Safety boundaries
+`supabase/migrations/20261225125008_unified_person_identity.sql`
 
+The migration:
+- Replaces signup, store creation, merchant product metadata guard, profile visibility, and public-profile synchronization functions.
+- Replaces the three store-media policies while preserving their existing authorization predicates except the obsolete account-type check.
+- Backfills the default customer role for every existing profile with `ON CONFLICT DO NOTHING`; it does not remove merchant roles or team permissions.
+- Drops `get_my_account_type()`, `profiles.account_type`, and `public.account_type` after replacing the known active dependencies.
+
+## Validation and safety boundaries
+
+- A pinned Supabase CLI 3.4.0 GitHub Actions workflow generated the migration filename. The temporary scaffolding workflow removed itself after the commit.
+- `.github/workflows/supabase-migration-validation.yml` runs the full migration history on an isolated local Supabase stack using CLI 3.4.0. It does not link to or connect to the hosted Arownd database.
+- The local replay workflow is currently the required validation gate. Do not treat the migration as verified until that workflow succeeds and its resulting schema is inspected.
+- Do not apply this migration to the live database as part of this branch task.
+- Do not merge this work into `main` or deploy it without explicit approval.
 - Do not merge or consolidate auth users based on account type.
 - Do not change `auth.users.id`, `profiles.user_id`, store ownership, order ownership, or team membership IDs.
 - Do not remove merchant or store-team authorization; remove only the identity classification.
-- Do not apply this migration to the live database as part of this branch task.
-- Do not merge this work into `main` or deploy it without explicit approval.
-
-## Tooling blocker
-
-The current execution environment does not have the Supabase CLI installed, and an attempt to invoke it through `npx` timed out. Per the Supabase migration workflow, the SQL migration file must be created with `supabase migration new`; therefore no hand-named migration file has been added. The application-side compatibility changes can be reviewed independently while migration generation remains blocked on CLI availability.
 
 ## Separate security finding
 
