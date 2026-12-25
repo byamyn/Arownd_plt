@@ -42,8 +42,10 @@ export default function CartScreen() {
   const mutation = useMutation({
     mutationFn: (action: { type: "remove"; key: string } | { type: "quantity"; key: string; quantity: number }) =>
       action.type === "remove" ? removeFromCart(action.key) : updateCartQuantity(action.key, action.quantity),
-    onSuccess: (next) => {
-      queryClient.setQueryData(CART_QUERY_KEY, next);
+    onSuccess: () => {
+      // Refetch against the currently authenticated account. A mutation that
+      // finishes after account switching must not publish its old snapshot.
+      void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ["customer-cart-offers"] });
     }
   });

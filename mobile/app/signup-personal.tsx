@@ -9,20 +9,19 @@ import {
   AuthField,
   AuthLayout,
   AuthCountrySelector,
-  AuthStepIndicator,
   PasswordStrengthMeter,
   FormError,
   InlineLink,
   SuccessPanel
 } from "@/components/auth-ui";
-import { signUpPersonal } from "@/lib/auth-service";
-import { personalSignupSchema, type PersonalSignupInput } from "@/lib/auth-validation";
+import { signUp } from "@/lib/auth-service";
+import { signupSchema, type SignupInput } from "@/lib/auth-validation";
 import { translate, useLanguage } from "@/lib/i18n";
 import { Text as UiText } from "@/components/ui";
 import { designTokens } from "@/lib/theme";
 import { fetchCountries, getSelectedCountryCode, type Country } from "@/lib/country-service";
 
-export default function PersonalSignupScreen() {
+export default function SignupScreen() {
   const { language } = useLanguage();
   const [serverError, setServerError] = useState<string | null>(null);
   const [created, setCreated] = useState(false);
@@ -44,8 +43,8 @@ export default function PersonalSignupScreen() {
     handleSubmit,
     watch,
     formState: { errors, isSubmitting }
-  } = useForm<PersonalSignupInput>({
-    resolver: zodResolver(personalSignupSchema),
+  } = useForm<SignupInput>({
+    resolver: zodResolver(signupSchema),
     defaultValues: {
       username: "",
       email: "",
@@ -58,7 +57,7 @@ export default function PersonalSignupScreen() {
     setServerError(null);
 
     try {
-      const sessionCreated = await signUpPersonal(values);
+      const sessionCreated = await signUp(values);
       setHasSession(sessionCreated);
       setCreated(true);
     } catch (error) {
@@ -97,7 +96,6 @@ export default function PersonalSignupScreen() {
         </View>
       ) : (
         <View style={styles.form}>
-          <AuthStepIndicator currentStep={2} />
           <AuthCountrySelector
             label={translate("signupAccountCountry")}
             value={accountCountry ? accountCountry.flag_emoji + " " + (language === "ar" ? accountCountry.name_ar : accountCountry.name_en ?? accountCountry.name_ar) : translate("countryRequired")}

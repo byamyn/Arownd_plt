@@ -9,9 +9,8 @@ import { getSupabaseClient } from "@/lib/supabase";
 import type { Session, User } from "@supabase/supabase-js";
 import { assertActionRateLimit } from "@/lib/action-rate-limit";
 import type {
-  BusinessSignupInput,
   LoginInput,
-  PersonalSignupInput,
+  SignupInput,
   RecoveryInput
 } from "@/lib/auth-validation";
 
@@ -59,7 +58,7 @@ export async function signIn(input: LoginInput): Promise<void> {
   }
 }
 
-export async function signUpPersonal(input: PersonalSignupInput): Promise<boolean> {
+export async function signUp(input: SignupInput): Promise<boolean> {
   assertActionRateLimit("auth:sign-up", 10_000);
   const { data: usernameAvailable, error: usernameError } = await getSupabaseClient().rpc("is_username_available", { _username: input.username });
   if (usernameError) throw usernameError;
@@ -79,7 +78,6 @@ export async function signUpPersonal(input: PersonalSignupInput): Promise<boolea
     data: {
       username: input.username,
       full_name: input.username,
-      account_type: "personal",
       country_code: countryCode,
       ...(inviteCode ? { invite_code: inviteCode } : {})
     }
@@ -87,39 +85,6 @@ export async function signUpPersonal(input: PersonalSignupInput): Promise<boolea
 
   // Supabase has already created the account. Local convenience storage must not
   // turn a successful server-side signup into a misleading signup failure.
-  if (data.session) await saveAccountSession(data.session).catch(() => undefined);
-  if (data.user) await AsyncStorage.setItem(AI_TOUR_PENDING_PREFIX + data.user.id, "1").catch(() => undefined);
-  await clearPendingInviteCode().catch(() => undefined);
-  return data.session !== null;
-}
-
-export async function signUpBusiness(input: BusinessSignupInput): Promise<boolean> {
-  assertActionRateLimit("auth:sign-up", 10_000);
-  const { data: usernameAvailable, error: usernameError } = await getSupabaseClient().rpc("is_username_available", { _username: input.username });
-  if (usernameError) throw usernameError;
-  if (usernameAvailable !== true) throw new Error("USERNAME_TAKEN");
-  const countryCode = await getSelectedCountryCode();
-  if (!countryCode) throw new Error("COUNTRY_NOT_SELECTED");
-
-  const inviteCode = await getPendingInviteCode();
-  const redirectTo = Linking.createURL("auth/callback", {
-    scheme: "com.arownd.app"
-  });
-
-  const data = await submitSignup({
-    email: input.email,
-    password: input.password,
-    redirectTo,
-    data: {
-      username: input.username,
-      full_name: input.username,
-      account_type: "merchant",
-      country_code: countryCode,
-      business_name: input.businessName.trim(),
-      ...(inviteCode ? { invite_code: inviteCode } : {})
-    }
-  });
-
   if (data.session) await saveAccountSession(data.session).catch(() => undefined);
   if (data.user) await AsyncStorage.setItem(AI_TOUR_PENDING_PREFIX + data.user.id, "1").catch(() => undefined);
   await clearPendingInviteCode().catch(() => undefined);

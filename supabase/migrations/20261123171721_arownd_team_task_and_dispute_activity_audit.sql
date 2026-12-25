@@ -1,5 +1,23 @@
 -- Add audit events for task comments and support replies in dispute threads.
 begin;
+
+-- Dispute audit trigger below is installed before the later chat migration.
+-- Create its target table first; the later migration adds the access controls.
+create table if not exists public.merchant_order_dispute_messages (
+  id uuid primary key default gen_random_uuid(),
+  dispute_id uuid not null references public.merchant_order_disputes(id) on delete restrict,
+  merchant_order_id uuid not null references public.merchant_orders(id) on delete restrict,
+  order_id uuid not null references public.orders(id) on delete restrict,
+  sender_id uuid not null references auth.users(id) on delete restrict,
+  sender_role text not null check (sender_role in ('customer','merchant','support')),
+  message text not null default '',
+  attachment_path text,
+  created_at timestamptz not null default now(),
+  constraint merchant_order_dispute_messages_content_check check (
+    char_length(btrim(message)) <= 4000
+    and (char_length(btrim(message)) >= 1 or attachment_path is not null)
+  )
+);
 create or replace function private.audit_team_task_comment()
 returns trigger language plpgsql security definer set search_path=''
 as $function$

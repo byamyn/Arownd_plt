@@ -25,8 +25,19 @@ create index if not exists store_verification_requests_submitter_idx
 create index if not exists store_verification_reviewers_assigned_by_idx
   on public.store_verification_reviewers (assigned_by);
 
-create index if not exists support_conversations_order_idx
-  on public.support_conversations (order_id);
+do $block$
+begin
+  if exists (
+    select 1
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'support_conversations'
+      and column_name = 'order_id'
+  ) then
+    execute 'create index if not exists support_conversations_order_idx on public.support_conversations (order_id)';
+  end if;
+end
+$block$;
 
 drop policy if exists "Creators read own products" on public.products;
 drop policy if exists "Products browsing country and owner read" on public.products;

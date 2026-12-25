@@ -15,7 +15,7 @@ export default function InviteRoute() {
     void savePendingInviteCode(code)
       .catch(() => undefined)
       .finally(() => {
-        if (active) router.replace("/account-type");
+        if (active) router.replace("/signup-personal");
       });
 
     return () => {

@@ -79,7 +79,7 @@ export default function LoginScreen() {
         />
         <View style={styles.signupRow}>
           <UiText tone="muted" style={styles.secondaryText}>{translate("noAccount")}</UiText>
-          <InlineLink label={translate("createAccount")} onPress={() => router.push("/account-type")} />
+          <InlineLink label={translate("createAccount")} onPress={() => router.push("/signup-personal")} />
         </View>
       </View>
     </AuthLayout>

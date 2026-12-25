@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { EmptyState, ErrorState } from "@/components/customer-ui";
 import { Button, Icon, IconButton, PriceDisplay, ProductImageGallery, ProductQuantitySelector, ProductVariantSelector, RatingStars, ProductCardSkeleton, Text as UiText } from "@/components/ui";
-import { FavoriteButton } from "@/components/favorite-button";
+import { OfferLikeButton, OfferCommentsPanel } from "@/components/offer-social";
 import { PullToRefresh } from "@/components/ui/pull-to-refresh";
 import { chooseBestProductOffer, fetchProductDetails, fetchProductOffers, formatMarketPrice, getOfferVariantOptions } from "@/lib/catalog";
 import { BROWSING_CURRENCY_QUERY_KEY, fetchBrowsingCurrencyCode } from "@/lib/country-service";
@@ -20,7 +20,7 @@ import { getLocalizedProductCategoryLabel } from "@/lib/locale-data";
 
 export default function ProductDetailsScreen() {
   const { language } = useLanguage();
-  const { productId } = useLocalSearchParams<{ productId: string }>();
+  const { productId, offerId } = useLocalSearchParams<{ productId: string; offerId?: string }>();
   const theme = useAppTheme();
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
   const [size, setSize] = useState("");
@@ -35,8 +35,10 @@ export default function ProductDetailsScreen() {
   const browsingCurrency = useQuery({ queryKey: BROWSING_CURRENCY_QUERY_KEY, queryFn: ({ signal }) => fetchBrowsingCurrencyCode(signal), staleTime: 60_000 });
   const addMutation = useMutation({
     mutationFn: addToCart,
-    onSuccess: (next) => {
-      queryClient.setQueryData(CART_QUERY_KEY, next);
+    onSuccess: () => {
+      // The active account may change while the add-to-cart mutation is pending.
+      // Refetch from the currently authenticated account instead of publishing
+      // the mutation snapshot into a shared query cache.
       void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
       imageAnchorRef.current?.measureInWindow((x, y, width, height) => {
         emitCartFly({
@@ -123,7 +125,7 @@ export default function ProductDetailsScreen() {
   const productDetails = product.data;
   const productOffers = offers.data ?? [];
   const bestOffer = chooseBestProductOffer(productOffers);
-  const selectedOffer = productOffers.find((offer) => offer.id === selectedOfferId) ?? bestOffer;
+  const selectedOffer = productOffers.find((offer) => offer.id === selectedOfferId) ?? productOffers.find((offer) => offer.id === offerId) ?? bestOffer;
   const isProductAvailable = Boolean(selectedOffer?.is_available && selectedOffer.stock_quantity > 0);
   const selectedOfferImages = (selectedOffer?.images ?? [])
     .filter((image): image is typeof image & { image_url: string } => typeof image.image_url === "string" && image.image_url.trim().length > 0)
@@ -170,7 +172,7 @@ export default function ProductDetailsScreen() {
       <View ref={imageAnchorRef} collapsable={false} style={styles.heroWrap}>
         {imageUrl ? <ProductImageGallery images={galleryImages} selectedIndex={Math.min(selectedImageIndex, Math.max(0, galleryImages.length - 1))} accessibilityLabel={productDetails.name} onSelect={setSelectedImageIndex} imageStyle={styles.heroImage} /> : <View style={[styles.heroImage, { backgroundColor: theme.colors.surfaceMuted }]}><Icon name="image" size={42} color={theme.colors.subtle} accessibilityHidden /></View>}
         <View style={styles.favoriteOverlay}>
-          <FavoriteButton kind="products" id={productId} iconOnly />
+          {selectedOffer ? <OfferLikeButton offerId={selectedOffer.id} compact /> : null}
         </View>
       </View>
       {galleryImages.length > 0 ? (
@@ -265,6 +267,7 @@ export default function ProductDetailsScreen() {
         </Pressable>
         {reviewsExpanded ? <ReviewPanel targetType="product" targetId={productId} /> : null}
       </View>
+      {selectedOffer ? <OfferCommentsPanel offerId={selectedOffer.id} /> : null}
       <ContentReportAction targetType="product" targetId={productId} />
               </ScrollView>
             )}

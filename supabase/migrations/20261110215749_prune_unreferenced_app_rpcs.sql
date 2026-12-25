@@ -1,4 +1,10 @@
-revoke all on function private.dispatch_notification_push() from public, anon, authenticated, service_role;
+do $block$
+begin
+  if to_regprocedure('private.dispatch_notification_push()') is not null then
+    revoke all on function private.dispatch_notification_push() from public, anon, authenticated, service_role;
+  end if;
+end
+$block$;
 revoke all on function public.get_my_account_type() from public, anon;
 grant execute on function public.get_my_account_type() to authenticated, service_role;
 

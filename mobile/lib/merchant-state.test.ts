@@ -1,26 +1,55 @@
 import { describe, expect, it } from "vitest";
-import { resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
+import { hasNonOwnerTeamMembership, resolveMerchantAccessStatus, selectActiveStoreMembership } from "@/lib/merchant-state";
 
 describe("resolveMerchantAccessStatus", () => {
-  it("allows merchant mode only when account type, role, and owned store agree", () => {
-    expect(resolveMerchantAccessStatus({ accountType: "merchant", roles: ["merchant"], hasOwnedStore: true })).toBe("merchant_ready");
+  it("activates store capabilities when a merchant role and owned store exist", () => {
+    expect(resolveMerchantAccessStatus({ roles: ["merchant"], hasOwnedStore: true })).toBe("merchant_ready");
   });
-  it("keeps a personal account in personal mode without merchant capabilities", () => {
-    expect(resolveMerchantAccessStatus({ accountType: "personal", roles: [], hasOwnedStore: false })).toBe("personal");
+
+  it("keeps a single account in its default state without store capabilities", () => {
+    expect(resolveMerchantAccessStatus({ roles: [], hasOwnedStore: false })).toBe("no_store_access");
   });
-  it("allows a personal account to enter Studio through an explicit store team membership", () => {
+
+  it("allows a person to enter Studio through an explicit store team membership", () => {
     expect(resolveMerchantAccessStatus({
-      accountType: "personal",
       roles: [],
       hasOwnedStore: false,
       hasTeamMembership: true
     })).toBe("merchant_ready");
   });
-  it("identifies an incomplete merchant setup without granting merchant access", () => {
-    expect(resolveMerchantAccessStatus({ accountType: "merchant", roles: ["merchant"], hasOwnedStore: false })).toBe("merchant_setup_required");
+
+  it("identifies an incomplete store setup without granting store access", () => {
+    expect(resolveMerchantAccessStatus({ roles: ["merchant"], hasOwnedStore: false })).toBe("merchant_setup_required");
   });
-  it("rejects mismatched account type, role, and store ownership signals", () => {
-    expect(resolveMerchantAccessStatus({ accountType: "personal", roles: ["merchant"], hasOwnedStore: true })).toBe("inconsistent");
+});
+
+describe("hasNonOwnerTeamMembership", () => {
+  it("does not treat a synchronized owner row as a collaborator capability", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "owned-store", role: "owner" }],
+      new Set(["owned-store"])
+    )).toBe(false);
+  });
+
+  it("ignores an owner row when the store is not actually owned by the user", () => {
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "other-store", role: "owner" }],
+      new Set()
+    )).toBe(false);
+  });
+
+  it("recognizes explicit admin and staff memberships on another person's store", () => {
+    expect(hasNonOwnerTeamMembership(
+      [
+        { store_id: "owned-store", role: "owner" },
+        { store_id: "team-store", role: "staff" }
+      ],
+      new Set(["owned-store"])
+    )).toBe(true);
+    expect(hasNonOwnerTeamMembership(
+      [{ store_id: "team-store", role: "admin" }],
+      new Set()
+    )).toBe(true);
   });
 });
 

@@ -11,12 +11,12 @@ import {
   type MerchantOrderRow
 } from "@/lib/merchant-dashboard-state";
 import {
+  hasNonOwnerTeamMembership,
   resolveMerchantAccessStatus,
   selectActiveStoreMembership,
   type MerchantAccessStatus
 } from "@/lib/merchant-state";
 
-const AccountTypeSchema = z.enum(["personal", "merchant"]);
 const RoleRowsSchema = z.array(z.object({ role: z.string() }).passthrough());
 const OwnedStoreSchema = z.object({
   id: z.string().uuid(),
@@ -42,11 +42,24 @@ export async function fetchMerchantSignupBusinessName(): Promise<string | null> 
   return normalized.length > 0 ? normalized.slice(0, 100) : null;
 }
 
-const ACTIVE_MERCHANT_STORE_KEY = "arownd.active-merchant-store";
+const ACTIVE_MERCHANT_STORE_KEY_PREFIX = "arownd.active-merchant-store:";
+const LEGACY_ACTIVE_MERCHANT_STORE_KEY = "arownd.active-merchant-store";
 
-export async function setActiveMerchantStoreId(storeId: string | null): Promise<void> {
-  if (storeId) await AsyncStorage.setItem(ACTIVE_MERCHANT_STORE_KEY, storeId);
-  else await AsyncStorage.removeItem(ACTIVE_MERCHANT_STORE_KEY);
+function getActiveMerchantStoreKey(userId: string): string {
+  return ACTIVE_MERCHANT_STORE_KEY_PREFIX + userId;
+}
+
+export async function setActiveMerchantStoreId(storeId: string | null, userId?: string): Promise<void> {
+  let targetUserId = userId;
+  if (!targetUserId) {
+    const { data } = await getSupabaseClient().auth.getSession();
+    targetUserId = data.session?.user?.id;
+  }
+  await AsyncStorage.removeItem(LEGACY_ACTIVE_MERCHANT_STORE_KEY).catch(() => undefined);
+  if (!targetUserId) return;
+  const key = getActiveMerchantStoreKey(targetUserId);
+  if (storeId) await AsyncStorage.setItem(key, storeId);
+  else await AsyncStorage.removeItem(key);
 }
 
 export async function fetchMerchantAccess(signal?: AbortSignal): Promise<MerchantAccess | null> {
@@ -57,7 +70,6 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
   if (!authData.user) return null;
 
   const userId = authData.user.id;
-  let accountTypeRequest = client.rpc("get_my_account_type");
   let rolesRequest = client.from("user_roles").select("role").eq("user_id", userId);
   let storeRequest = client.from("stores").select("id, name, slug").eq("owner_id", userId).order("created_at", { ascending: true });
   let membershipRequest = client
@@ -66,25 +78,21 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     .eq("user_id", userId)
     .order("created_at", { ascending: true });
   if (signal) {
-    accountTypeRequest = accountTypeRequest.abortSignal(signal);
     rolesRequest = rolesRequest.abortSignal(signal);
     storeRequest = storeRequest.abortSignal(signal);
     membershipRequest = membershipRequest.abortSignal(signal);
   }
 
-  const [accountTypeResult, rolesResult, storeResult, membershipResult] = await Promise.all([
-    accountTypeRequest,
+  const [rolesResult, storeResult, membershipResult] = await Promise.all([
     rolesRequest,
     storeRequest,
     membershipRequest
   ]);
 
-  if (accountTypeResult.error) throw accountTypeResult.error;
   if (rolesResult.error) throw rolesResult.error;
   if (storeResult.error) throw storeResult.error;
   if (membershipResult.error) throw membershipResult.error;
 
-  const accountType = AccountTypeSchema.parse(accountTypeResult.data as unknown);
   const roles = RoleRowsSchema.parse(rolesResult.data as unknown).map((row) => row.role);
   const membershipRows = z.array(z.object({
     store_id: z.string().uuid(),
@@ -103,7 +111,7 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     }
   }
   const stores = Array.from(new Map(storeMemberships.map((item) => [item.id, item])).values());
-  const preferredStoreId = await AsyncStorage.getItem(ACTIVE_MERCHANT_STORE_KEY);
+  const preferredStoreId = await AsyncStorage.getItem(getActiveMerchantStoreKey(userId));
   const selectedStore = selectActiveStoreMembership(
     stores,
     preferredStoreId,
@@ -114,10 +122,9 @@ export async function fetchMerchantAccess(signal?: AbortSignal): Promise<Merchan
     : null;
 
   const status = resolveMerchantAccessStatus({
-    accountType,
     roles,
     hasOwnedStore: ownedStores.length > 0,
-    hasTeamMembership: stores.length > 0
+    hasTeamMembership: hasNonOwnerTeamMembership(membershipRows, ownedStoreIds)
   });
 
   return {

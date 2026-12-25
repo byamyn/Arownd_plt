@@ -16,6 +16,7 @@ on:
       - fix/checkout-pickup-idempotency
       - 'design/**'
       - 'security/**'
+      - 'feature/global-platform-foundation'
     paths:
       - "mobile/**"
       - ".github/workflows/mobile-quality.yml"

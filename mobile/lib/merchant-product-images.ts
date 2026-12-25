@@ -42,10 +42,9 @@ export function getProductImageStoragePath(imageUrl: string, userId: string): st
     ];
     const rawPath = imageUrl.match(/^https:\/\/[^/?#]+([^?#]*)/i)?.[1];
     if (!rawPath) return null;
-    const marker = markers.find((item) => rawPath.includes(item));
+    const marker = markers.find((item) => rawPath.startsWith(item));
     if (!marker) return null;
-    const markerIndex = rawPath.indexOf(marker);
-    const storagePath = decodeURIComponent(rawPath.slice(markerIndex + marker.length));
+    const storagePath = decodeURIComponent(rawPath.slice(marker.length));
     const segments = storagePath.split("/");
     if (!storagePath.startsWith(userId + "/products/") || segments.length !== 3 ||
       segments.some((segment) => !segment || segment === "." || segment === "..")) return null;
