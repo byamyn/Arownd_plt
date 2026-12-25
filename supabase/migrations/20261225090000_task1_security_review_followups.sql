@@ -160,14 +160,14 @@ alter table public.stores
   add constraint stores_logo_url_storage_only_check
   check (
     logo_url is null
-    or logo_url ~ '^https://[a-z0-9-]+\\.supabase\\.co/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\\?token=[A-Za-z0-9._-]+)?$'
-    or logo_url ~ '^http://(localhost|127\\.0\\.0\\.1)(:54321)?/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\\?token=[A-Za-z0-9._-]+)?$'
+    or logo_url ~ '^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\?token=[A-Za-z0-9._-]+)?$'
+    or logo_url ~ '^http://(localhost|127\.0\.0\.1)(:54321)?/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\?token=[A-Za-z0-9._-]+)?$'
   ),
   add constraint stores_cover_url_storage_only_check
   check (
     cover_url is null
-    or cover_url ~ '^https://[a-z0-9-]+\\.supabase\\.co/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\\?token=[A-Za-z0-9._-]+)?$'
-    or cover_url ~ '^http://(localhost|127\\.0\\.0\\.1)(:54321)?/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\\?token=[A-Za-z0-9._-]+)?$'
+    or cover_url ~ '^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\?token=[A-Za-z0-9._-]+)?$'
+    or cover_url ~ '^http://(localhost|127\.0\.0\.1)(:54321)?/storage/v1/object/(public|sign)/store-media/[A-Za-z0-9._~/-]+(\?token=[A-Za-z0-9._-]+)?$'
   );
 
 commit;
