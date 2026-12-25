@@ -1,8 +1,7 @@
 begin;
 
--- Social reactions belong to a store offer (the actual product post), not the
--- shared catalog product. Two stores selling the same product have separate
--- like and comment threads.
+-- A store offer is the social post. The same catalog product sold by two stores
+-- has independent reactions and a separate comment thread for each offer.
 create table public.offer_likes (
   offer_id uuid not null references public.store_offers(id) on delete cascade,
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -32,48 +31,39 @@ create index offer_comments_offer_created_idx
 create index offer_comments_user_created_idx
   on public.offer_comments (user_id, created_at desc);
 
+-- Tables are private to server-owned RPCs. This prevents clients from
+-- enumerating user IDs or bypassing the atomic like/comment validation.
 alter table public.offer_likes enable row level security;
 alter table public.offer_comments enable row level security;
+revoke all on public.offer_likes, public.offer_comments from public, anon, authenticated;
 
-revoke all on public.offer_likes, public.offer_comments from public, anon;
-grant select on public.offer_likes to authenticated;
-grant select on public.offer_comments to authenticated;
-grant insert (offer_id, user_id, body) on public.offer_comments to authenticated;
-grant update (body, updated_at) on public.offer_comments to authenticated;
-grant delete on public.offer_comments to authenticated;
+create or replace function public.get_offer_like_state(_offer_id uuid)
+returns table (is_liked boolean, like_count bigint)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+declare
+  actor_id uuid := auth.uid();
+begin
+  if actor_id is null then
+    raise exception 'not_authenticated';
+  end if;
+  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+    raise exception 'offer_not_found';
+  end if;
 
-create policy offer_likes_read_authenticated
-  on public.offer_likes for select to authenticated
-  using (true);
-
-create policy offer_comments_read_published
-  on public.offer_comments for select to authenticated
-  using (status = 'published' or user_id = (select auth.uid()));
-
-create policy offer_comments_insert_own
-  on public.offer_comments for insert to authenticated
-  with check (
-    user_id = (select auth.uid())
-    and status = 'published'
-    and char_length(btrim(body)) between 1 and 2000
-    and exists (
-      select 1 from public.store_offers so
-      where so.id = offer_id
-    )
+  return query
+  select exists (
+    select 1 from public.offer_likes ol
+    where ol.offer_id = _offer_id and ol.user_id = actor_id
+  ), (
+    select count(*) from public.offer_likes ol
+    where ol.offer_id = _offer_id
   );
-
-create policy offer_comments_update_own
-  on public.offer_comments for update to authenticated
-  using (user_id = (select auth.uid()) and status = 'published')
-  with check (
-    user_id = (select auth.uid())
-    and status = 'published'
-    and char_length(btrim(body)) between 1 and 2000
-  );
-
-create policy offer_comments_delete_own
-  on public.offer_comments for delete to authenticated
-  using (user_id = (select auth.uid()));
+end;
+$function$;
 
 create or replace function public.toggle_offer_like(_offer_id uuid)
 returns table (is_liked boolean, like_count bigint)
@@ -87,11 +77,7 @@ begin
   if actor_id is null then
     raise exception 'not_authenticated';
   end if;
-
-  if not exists (
-    select 1 from public.store_offers so
-    where so.id = _offer_id
-  ) then
+  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
     raise exception 'offer_not_found';
   end if;
 
@@ -119,7 +105,6 @@ begin
 end;
 $function$;
 
-
 create or replace function private.guard_offer_comment_rate()
 returns trigger
 language plpgsql
@@ -141,18 +126,76 @@ begin
   if recent_count >= 5 then
     raise exception 'comment_rate_limited';
   end if;
-
   return new;
 end;
 $function$;
 
 revoke all on function private.guard_offer_comment_rate() from public, anon, authenticated;
-
 create trigger offer_comments_rate_guard
 before insert on public.offer_comments
 for each row execute function private.guard_offer_comment_rate();
 
+create or replace function public.get_offer_comments(_offer_id uuid)
+returns table (id uuid, body text, created_at timestamptz)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $function$
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated';
+  end if;
+  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+    raise exception 'offer_not_found';
+  end if;
+
+  return query
+  select oc.id, oc.body, oc.created_at
+  from public.offer_comments oc
+  where oc.offer_id = _offer_id
+    and oc.status = 'published'
+  order by oc.created_at desc
+  limit 100;
+end;
+$function$;
+
+create or replace function public.create_offer_comment(_offer_id uuid, _body text)
+returns table (id uuid, body text, created_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  actor_id uuid := auth.uid();
+  normalized_body text := btrim(coalesce(_body, ''));
+  created_comment public.offer_comments%rowtype;
+begin
+  if actor_id is null then
+    raise exception 'not_authenticated';
+  end if;
+  if char_length(normalized_body) not between 1 and 2000 then
+    raise exception 'invalid_comment';
+  end if;
+  if not exists (select 1 from public.store_offers so where so.id = _offer_id) then
+    raise exception 'offer_not_found';
+  end if;
+
+  insert into public.offer_comments (offer_id, user_id, body)
+  values (_offer_id, actor_id, normalized_body)
+  returning * into created_comment;
+
+  return query select created_comment.id, created_comment.body, created_comment.created_at;
+end;
+$function$;
+
+revoke all on function public.get_offer_like_state(uuid) from public, anon;
 revoke all on function public.toggle_offer_like(uuid) from public, anon;
+revoke all on function public.get_offer_comments(uuid) from public, anon;
+revoke all on function public.create_offer_comment(uuid, text) from public, anon;
+grant execute on function public.get_offer_like_state(uuid) to authenticated;
 grant execute on function public.toggle_offer_like(uuid) to authenticated;
+grant execute on function public.get_offer_comments(uuid) to authenticated;
+grant execute on function public.create_offer_comment(uuid, text) to authenticated;
 
 commit;
