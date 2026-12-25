@@ -92,10 +92,14 @@ begin
     select 1 from public.store_offers so
     where so.id = _offer_id
   ) then
-    raise exception 'offer_not_available';
+    raise exception 'offer_not_found';
   end if;
 
-  perform pg_catalog.pg_advisory_xact_lock(\n    pg_catalog.hashtextextended(_offer_id::text || ':' || actor_id::text || ':offer-like', 0)\n  );\n\n  delete from public.offer_likes ol
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(_offer_id::text || ':' || actor_id::text || ':offer-like', 0)
+  );
+
+  delete from public.offer_likes ol
   where ol.offer_id = _offer_id and ol.user_id = actor_id;
 
   if not found then
