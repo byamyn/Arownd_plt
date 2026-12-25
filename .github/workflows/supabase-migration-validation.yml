@@ -7,7 +7,7 @@ on:
       - ".github/workflows/supabase-migration-validation.yml"
   push:
     branches:
-      - refactor/unified-person-account-model
+      - main
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-migration-validation.yml"
@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: supabase-local-migrations-${{ github.ref }}
+  group: supabase-local-migrations-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
