@@ -19,7 +19,7 @@ import {
   type CheckoutDeliveryType,
   type CheckoutInput
 } from "@/lib/checkout";
-import { CART_QUERY_KEY, clearCart, getCart } from "@/lib/cart";
+import { CART_QUERY_KEY, clearCartForUser, getCart } from "@/lib/cart";
 import { cartLineKey, evaluateCart, normalizeCartOptions } from "@/lib/cart-state";
 import { getSupabaseClient } from "@/lib/supabase";
 import {  translate, useLanguage } from "@/lib/i18n";
@@ -129,17 +129,23 @@ export default function CheckoutScreen() {
       return { orderId, input };
     },
     onSuccess: async ({ orderId, input }) => {
-      setCreatedOrderId(orderId);
-      setFormError(null);
       try {
-        const nextCart = await clearCart();
-        queryClient.setQueryData(CART_QUERY_KEY, nextCart);
+        // Clear only the buyer's cart that was used for this order. The device
+        // may have switched accounts while the checkout request was pending.
+        await clearCartForUser(input.userId);
         await completeCheckout(input);
       } catch {
-        // The server has confirmed the order. Keep the success state and
-        // retain the idempotency key if local cleanup could not complete.
-        queryClient.setQueryData(CART_QUERY_KEY, []);
+        // The server has confirmed the order. Keep the idempotency key and
+        // cart cleanup isolated if local cleanup could not complete.
       }
+      // Do not reveal the previous account's order number after an account
+      // switch on the same device.
+      const { data: currentAuth } = await getSupabaseClient().auth.getUser();
+      if (currentAuth.user?.id === input.userId) {
+        setCreatedOrderId(orderId);
+        setFormError(null);
+      }
+      void queryClient.invalidateQueries({ queryKey: CART_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: ["customer-cart-offers"] });
       void queryClient.invalidateQueries({ queryKey: ["customer-orders"] });
     },
