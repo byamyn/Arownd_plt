@@ -1,6 +1,18 @@
 -- Reduce privileged RPC surface and allow employees with dispute-view permission
 -- (including Founder & CEO) to use the existing neutral support access policies.
 begin;
+
+-- The following dispute-support helper references this table before the later
+-- dispute-chat migration adds its RLS policies and grants. Create the schema
+-- object first; the later migration applies its access controls as before.
+create table if not exists public.support_members (
+  user_id uuid primary key references auth.users(id) on delete restrict,
+  is_active boolean not null default true,
+  added_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
 create or replace function public.create_arownd_team_invitation(
   _email text,_full_name text,_job_title text,_rank text,_department_id uuid,
   _team_id uuid,_manager_id uuid,_role_ids uuid[],_invite_token_hash text
