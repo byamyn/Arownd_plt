@@ -92,7 +92,7 @@ export function OfferCommentsPanel({ offerId }: { offerId: string }) {
           loading={submit.isPending}
           onPress={() => submit.mutate()}
         />
-      </View>
+      </View> : <Button label={loginLabel} variant="outline" onPress={() => router.push("/login")} />}
       {submit.isError ? (
         <UiText tone="danger" style={styles.errorText}>
           {language === "ar" ? "تعذّر إرسال التعليق. تأكد من تسجيل الدخول وحاول مجددًا." : "Could not post comment. Sign in and try again."}
