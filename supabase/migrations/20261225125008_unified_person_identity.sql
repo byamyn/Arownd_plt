@@ -404,7 +404,8 @@ with check (
     join public.stores s on s.owner_id = p.user_id
     where p.user_id = (select auth.uid())
       and ur.role = 'merchant'::public.app_role
-      and name ~ ('^' || (select auth.uid())::text || '/stores/[^/]+
+      and name like ((select auth.uid())::text || '/stores/%')
+      and array_length(string_to_array(name, '/'), 1) = 3
 
 drop policy if exists "Store owners update store media" on storage.objects;
 create policy "Store owners update store media"
