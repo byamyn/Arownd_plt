@@ -29,14 +29,14 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Install pinned Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
           version: 3.4.0
 
       - name: Start isolated local Supabase stack (exclude optional services)
         env:
           SUPABASE_TELEMETRY_DISABLED: "1"
-        run: supabase start -x studio,mail,analytics,functions,pooler
+        run: supabase start -x studio,mailpit,logflare,edge-runtime,supavisor,vector,postgres-meta,imgproxy
 
       - name: Replay migration history from a clean local database
         env:
