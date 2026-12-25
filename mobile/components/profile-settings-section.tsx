@@ -24,6 +24,7 @@ import {
 import { translate, useLanguage } from "@/lib/i18n";
 import { resetPasswordSchema } from "@/lib/auth-validation";
 import { getSupabaseClient } from "@/lib/supabase";
+import { resetCartCache } from "@/lib/cart";
 import { getSavedAccountsSnapshot, removeSavedAccount, saveCurrentAccountSession, switchToSavedAccount } from "@/lib/saved-accounts";
 import { unregisterCurrentPushDevice } from "@/lib/push-notifications";
 import { BROWSING_CURRENCY_QUERY_KEY, fetchCountries, fetchMyBrowsingCountryCode, updateBrowsingCountryCode, type Country } from "@/lib/country-service";
@@ -153,6 +154,7 @@ export function ProfileSettingsSection() {
       if (data.session?.user) await removeSavedAccount(data.session.user.id).catch(() => undefined);
     },
     onSuccess: async () => {
+      resetCartCache();
       await queryClient.clear();
       router.replace("/login");
     },
@@ -173,6 +175,7 @@ export function ProfileSettingsSection() {
     setAccountSwitchError(false);
     try {
       await switchToSavedAccount(userId);
+      resetCartCache();
       await queryClient.clear();
       closeSheet();
       router.replace("/home");

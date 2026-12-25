@@ -21,6 +21,7 @@ import { ArowndAssistant } from "@/components/arownd-assistant";
 import { CartFlyOverlay } from "@/components/cart-fly-overlay";
 import { ThemeProvider, useAppTheme, useThemePreference } from "@/lib/design-system";
 import { getSupabaseClient } from "@/lib/supabase";
+import { resetCartCache } from "@/lib/cart";
 import { saveAccountSession } from "@/lib/saved-accounts";
 import { listenForPushTokenChanges, registerDeviceForPushNotifications } from "@/lib/push-notifications";
 import { markNotificationRead } from "@/lib/notifications";
@@ -94,10 +95,14 @@ function RootLayoutContent() {
     let unsubscribe: (() => void) | null = null;
     let pushTokenSubscription: Notifications.EventSubscription | null = null;
     try {
+      let lastUserId: string | null = null;
       const { data } = getSupabaseClient().auth.onAuthStateChange((event, session) => {
-        if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
+        const nextUserId = session?.user?.id ?? null;
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || (lastUserId !== null && nextUserId !== lastUserId)) {
+          resetCartCache();
           queryClient.clear();
         }
+        lastUserId = nextUserId;
 
         if ((event === "INITIAL_SESSION" || event === "SIGNED_IN" || event === "TOKEN_REFRESHED") && session?.user) {
           queueMicrotask(() => {

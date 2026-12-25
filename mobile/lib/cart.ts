@@ -1,53 +1,98 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { addCartItem, EMPTY_CART, removeCartItem, sanitizeCart, setCartItemQuantity, type CartItem } from "@/lib/cart-state";
+import { getSupabaseClient } from "@/lib/supabase";
 
 export const CART_QUERY_KEY = ["customer-cart"] as const;
-const STORAGE_KEY = "arownd:cart";
-const LEGACY_STORAGE_KEY = "sooqy:bag";
+const STORAGE_KEY_PREFIX = "arownd:cart:";
+const GUEST_STORAGE_KEY = "arownd:cart:guest";
 
 let cachedCart: CartItem[] = EMPTY_CART;
+let activeOwnerKey: string | null = null;
 let initialized = false;
+let cacheGeneration = 0;
 let pendingWrite: Promise<void> = Promise.resolve();
 
-export async function getCart(): Promise<CartItem[]> {
-  if (initialized) return cachedCart;
-  const current = await AsyncStorage.getItem(STORAGE_KEY);
-  const legacy = current === null ? await AsyncStorage.getItem(LEGACY_STORAGE_KEY) : null;
-  const raw = current ?? legacy;
-  if (raw) {
-    try { cachedCart = sanitizeCart(JSON.parse(raw) as unknown); }
-    catch { cachedCart = EMPTY_CART; }
-  } else cachedCart = EMPTY_CART;
-  if (current === null && legacy !== null) await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(cachedCart));
-  initialized = true;
-  return cachedCart;
+export function getCartStorageKey(userId: string | null | undefined): string {
+  const normalized = userId?.trim();
+  return normalized ? STORAGE_KEY_PREFIX + normalized : GUEST_STORAGE_KEY;
 }
 
-async function persist(next: CartItem[]): Promise<CartItem[]> {
-  cachedCart = next;
-  const snapshot = next;
-  pendingWrite = pendingWrite.catch(() => undefined).then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot)));
-  await pendingWrite;
-  return snapshot;
+async function resolveCartOwnerId(): Promise<string | null> {
+  try {
+    const { data, error } = await getSupabaseClient().auth.getSession();
+    if (error) return null;
+    return data.session?.user?.id ?? null;
+  } catch (error) {
+    if (error instanceof Error && error.message === "SUPABASE_CONFIG_MISSING") return null;
+    return null;
+  }
+}
+
+/**
+ * Clears the in-memory cart snapshot so account switches and sign-outs never
+ * display or overwrite another account's items.
+ */
+export function resetCartCache(): void {
+  cacheGeneration += 1;
+  cachedCart = EMPTY_CART;
+  activeOwnerKey = null;
+  initialized = false;
+}
+
+async function loadCartForOwner(ownerKey: string): Promise<CartItem[]> {
+  if (initialized && activeOwnerKey === ownerKey) return cachedCart;
+  const startGeneration = cacheGeneration;
+  const raw = await AsyncStorage.getItem(ownerKey);
+  let nextCart: CartItem[] = EMPTY_CART;
+  if (raw) {
+    try { nextCart = sanitizeCart(JSON.parse(raw) as unknown); }
+    catch { nextCart = EMPTY_CART; }
+  }
+  if (startGeneration === cacheGeneration) {
+    cachedCart = nextCart;
+    activeOwnerKey = ownerKey;
+    initialized = true;
+  }
+  return nextCart;
+}
+
+export async function getCart(): Promise<CartItem[]> {
+  const ownerKey = getCartStorageKey(await resolveCartOwnerId());
+  return loadCartForOwner(ownerKey);
+}
+
+async function mutateCart(updater: (current: CartItem[]) => CartItem[]): Promise<CartItem[]> {
+  const ownerKey = getCartStorageKey(await resolveCartOwnerId());
+  const run = async (): Promise<CartItem[]> => {
+    const startGeneration = cacheGeneration;
+    const current = await loadCartForOwner(ownerKey);
+    const next = updater(current);
+    if (startGeneration === cacheGeneration) {
+      cachedCart = next;
+      activeOwnerKey = ownerKey;
+      initialized = true;
+    }
+    await AsyncStorage.setItem(ownerKey, JSON.stringify(next));
+    return next;
+  };
+  const operation = pendingWrite.catch(() => undefined).then(run);
+  pendingWrite = operation.then(() => undefined, () => undefined);
+  return operation;
 }
 
 export async function addToCart(item: CartItem): Promise<CartItem[]> {
-  await getCart();
-  return persist(addCartItem(cachedCart, item));
+  return mutateCart((current) => addCartItem(current, item));
 }
 
 export async function updateCartQuantity(lineKey: string, quantity: number): Promise<CartItem[]> {
-  await getCart();
-  return persist(setCartItemQuantity(cachedCart, lineKey, quantity));
+  return mutateCart((current) => setCartItemQuantity(current, lineKey, quantity));
 }
 
 export async function removeFromCart(lineKey: string): Promise<CartItem[]> {
-  await getCart();
-  return persist(removeCartItem(cachedCart, lineKey));
+  return mutateCart((current) => removeCartItem(current, lineKey));
 }
 
 export async function clearCart(): Promise<CartItem[]> {
-  await getCart();
-  return persist(EMPTY_CART);
+  return mutateCart(() => EMPTY_CART);
 }

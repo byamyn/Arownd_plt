@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import type { Session } from "@supabase/supabase-js";
 
 import { getSupabaseClient } from "@/lib/supabase";
+import { resetCartCache } from "@/lib/cart";
 import { syncSelectedCountryCodeFromProfile } from "@/lib/country-service";
 
 const SAVED_ACCOUNTS_KEY = "arownd:saved-accounts:v1";
@@ -171,6 +172,7 @@ export async function switchToSavedAccount(userId: string): Promise<void> {
     throw new Error("SAVED_ACCOUNT_SESSION_INVALID");
   }
 
+  resetCartCache();
   await saveAccountSession(data.session);
   await syncSelectedCountryCodeFromProfile(userId).catch(() => undefined);
 }
