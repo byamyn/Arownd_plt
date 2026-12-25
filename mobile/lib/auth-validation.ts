@@ -35,19 +35,10 @@ export const loginSchema = z.object({
   password: z.string().min(1, "required")
 });
 
-export const personalSignupSchema = signupBaseSchema.refine(
+export const signupSchema = signupBaseSchema.refine(
   (value) => value.password === value.confirmPassword,
   matchingPasswords
 );
-
-export const businessSignupSchema = signupBaseSchema
-  .extend({
-    businessName: z.string().trim().min(2, "businessNameRequired")
-  })
-  .refine(
-    (value) => value.password === value.confirmPassword,
-    matchingPasswords
-  );
 
 export const recoverySchema = z.object({
   email: emailSchema
@@ -64,7 +55,6 @@ export const resetPasswordSchema = z
   );
 
 export type LoginInput = z.infer<typeof loginSchema>;
-export type PersonalSignupInput = z.infer<typeof personalSignupSchema>;
-export type BusinessSignupInput = z.infer<typeof businessSignupSchema>;
+export type SignupInput = z.infer<typeof signupSchema>;
 export type RecoveryInput = z.infer<typeof recoverySchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
